@@ -102,28 +102,102 @@ class GuestController extends Controller
 
     public function aplikasi()
     {
-        $apkPath = public_path('downloads/kurma-sistem.apk');
-        $exists = file_exists($apkPath);
-        $sizeBytes = $exists ? filesize($apkPath) : 0;
+        $meta = $this->readAppMeta();
 
         return view('guest.aplikasi', [
             'dashboard' => $this->api->get('/dashboard'),
-            'apkAvailable' => $exists,
-            'apkSizeMb' => $exists ? number_format($sizeBytes / 1048576, 1) : '0.0',
-            'apkUpdatedAt' => $exists ? date('d M Y, H:i', filemtime($apkPath)) : null,
-            'apkSha256' => $exists ? strtoupper(substr(hash_file('sha256', $apkPath), 0, 16)) : null,
+            'apkAvailable' => $meta['apkAvailable'],
+            'appVersion' => $meta['version'],
+            'appBuild' => $meta['buildNumber'],
+            'appChangelog' => $meta['changelog'],
+            'apkSizeMb' => $meta['apkAvailable'] ? number_format($meta['sizeBytes'] / 1048576, 1) : '0.0',
+            'apkUpdatedAt' => $meta['updatedAtLabel'],
+            'apkSha256' => $meta['sha256Short'],
             'lanIp' => $this->detectLanIpv4(),
+        ]);
+    }
+
+    public function appVersion()
+    {
+        $meta = $this->readAppMeta();
+
+        return response()->json([
+            'version' => $meta['version'],
+            'buildNumber' => $meta['buildNumber'],
+            'minBuildNumber' => $meta['minBuildNumber'],
+            'releasedAt' => $meta['releasedAt'],
+            'apkName' => 'KurmaSistem-v' . $meta['version'] . '.apk',
+            'apkUrl' => url('/download/kurma-app.apk'),
+            'apkAvailable' => $meta['apkAvailable'],
+            'sizeBytes' => $meta['sizeBytes'],
+            'sizeLabel' => $meta['apkAvailable'] ? number_format($meta['sizeBytes'] / 1048576, 1) . ' MB' : '0.0 MB',
+            'sha256' => $meta['sha256'],
+            'changelog' => $meta['changelog'],
+        ], 200, [
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
         ]);
     }
 
     public function downloadApk()
     {
-        $apkPath = public_path('downloads/kurma-sistem.apk');
-        abort_unless(file_exists($apkPath), 404, 'File APK belum tersedia.');
+        $meta = $this->readAppMeta();
+        $apkPath = $meta['apkPath'];
+        abort_unless($meta['apkAvailable'], 404, 'File APK belum tersedia.');
 
-        return response()->download($apkPath, 'KurmaSistem-v1.0.0.apk', [
+        $downloadName = 'KurmaSistem-v' . $meta['version'] . '.apk';
+
+        return response()->download($apkPath, $downloadName, [
             'Content-Type' => 'application/vnd.android.package-archive',
+            'Cache-Control' => 'no-cache, must-revalidate',
         ]);
+    }
+
+    private function readAppMeta(): array
+    {
+        $apkPath = public_path('downloads/kurma-sistem.apk');
+        $jsonPath = public_path('downloads/version.json');
+        $exists = file_exists($apkPath);
+        $sizeBytes = $exists ? (int) filesize($apkPath) : 0;
+        $sha256 = $exists ? strtoupper((string) hash_file('sha256', $apkPath)) : null;
+
+        $defaults = [
+            'version' => '1.1.0',
+            'buildNumber' => 2,
+            'minBuildNumber' => 1,
+            'releasedAt' => $exists ? date('Y-m-d', filemtime($apkPath)) : date('Y-m-d'),
+            'changelog' => [
+                'Default server otomatis mengarah ke Cloud Render agar login admin langsung berjalan dari jaringan mana saja.',
+                'Timeout login & sinkronisasi diperpanjang menjadi 60 detik untuk menangani server Render Free yang baru bangun.',
+                'Fitur Cek Pembaruan & Unduh/Pasang APK langsung dari dalam aplikasi (tab Akun) dengan progress bar real-time.',
+            ],
+        ];
+
+        if (file_exists($jsonPath)) {
+            $decoded = json_decode((string) file_get_contents($jsonPath), true);
+            if (is_array($decoded)) {
+                $defaults['version'] = (string) ($decoded['version'] ?? $defaults['version']);
+                $defaults['buildNumber'] = (int) ($decoded['buildNumber'] ?? $defaults['buildNumber']);
+                $defaults['minBuildNumber'] = (int) ($decoded['minBuildNumber'] ?? $defaults['minBuildNumber']);
+                $defaults['releasedAt'] = (string) ($decoded['releasedAt'] ?? $defaults['releasedAt']);
+                if (!empty($decoded['changelog']) && is_array($decoded['changelog'])) {
+                    $defaults['changelog'] = array_values(array_map('strval', $decoded['changelog']));
+                }
+            }
+        }
+
+        return [
+            'apkPath' => $apkPath,
+            'apkAvailable' => $exists,
+            'sizeBytes' => $sizeBytes,
+            'sha256' => $sha256,
+            'sha256Short' => $sha256 ? substr($sha256, 0, 16) : null,
+            'updatedAtLabel' => $exists ? date('d M Y, H:i', filemtime($apkPath)) : null,
+            'version' => $defaults['version'],
+            'buildNumber' => $defaults['buildNumber'],
+            'minBuildNumber' => $defaults['minBuildNumber'],
+            'releasedAt' => $defaults['releasedAt'],
+            'changelog' => $defaults['changelog'],
+        ];
     }
 
     private function detectLanIpv4(): string

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/app_theme.dart';
+import 'core/app_updater.dart';
 import 'core/kurma_api.dart';
 import 'core/prefs_store.dart';
 import 'screens/akun_tab.dart';
@@ -60,6 +61,8 @@ class _KurmaShellState extends State<KurmaShell> {
   Map<String, dynamic>? _user;
   bool _loading = true;
   String? _syncNotice;
+  UpdateCheckResult? _updateCheck;
+  bool _updateBannerDismissed = false;
 
   Map<String, dynamic> _dashboard = {};
   List<Map<String, dynamic>> _pengajian = [];
@@ -89,12 +92,21 @@ class _KurmaShellState extends State<KurmaShell> {
 
   Future<void> _bootstrap() async {
     final savedUrl = await PrefsStore.getString('server_url');
+    final migratedCloud = await PrefsStore.getString('migrated_cloud_v110');
     final savedToken = await PrefsStore.getString('jwt_token');
     final savedUserRaw = await PrefsStore.getString('user_json');
     final cachedDash = await PrefsStore.getString('cache_dashboard');
     final cachedPengajian = await PrefsStore.getString('cache_pengajian');
 
-    if (savedUrl != null && savedUrl.trim().isNotEmpty) {
+    if (migratedCloud != '1') {
+      if (savedUrl == null || savedUrl.trim().isEmpty || savedUrl.trim() == PrefsStore.localServerUrl) {
+        _serverUrl = PrefsStore.cloudServerUrl;
+        await PrefsStore.setString('server_url', PrefsStore.cloudServerUrl);
+      } else {
+        _serverUrl = savedUrl.trim();
+      }
+      await PrefsStore.setString('migrated_cloud_v110', '1');
+    } else if (savedUrl != null && savedUrl.trim().isNotEmpty) {
       _serverUrl = savedUrl.trim();
     }
     if (savedUserRaw != null && savedUserRaw.isNotEmpty) {
@@ -116,6 +128,13 @@ class _KurmaShellState extends State<KurmaShell> {
     _api = KurmaApi(baseUrl: _serverUrl, token: savedToken);
     if (mounted) setState(() => _loading = false);
     await _loadAll();
+    unawaited(_refreshUpdateStatus());
+  }
+
+  Future<void> _refreshUpdateStatus() async {
+    final res = await AppUpdater.checkForUpdate(_api);
+    if (!mounted) return;
+    setState(() => _updateCheck = res);
   }
 
   List<Map<String, dynamic>> _asMapList(dynamic raw) {
@@ -248,20 +267,57 @@ class _KurmaShellState extends State<KurmaShell> {
             bottom: false,
             child: Column(
               children: [
-                if (_syncNotice != null)
-                  Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: KurmaColors.goldKiswah.withValues(alpha: 0.35)),
+                if (_updateCheck?.remote?.hasNewerVersion == true && !_updateBannerDismissed)
+                  GestureDetector(
+                    onTap: () => setState(() => _tabIdx = 3),
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: KurmaColors.amberPrimary.withValues(alpha: 0.24),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: KurmaColors.goldKiswah.withValues(alpha: 0.5)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.system_update_rounded, size: 16, color: KurmaColors.goldKiswah),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Pembaruan v${_updateCheck!.remote!.version} tersedia · Ketuk untuk unduh & pasang',
+                              style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: () => setState(() => _updateBannerDismissed = true),
+                            child: const Icon(Icons.close_rounded, size: 16, color: KurmaColors.textMuted),
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Text(
-                      _syncNotice!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 11, color: KurmaColors.goldKiswah, fontWeight: FontWeight.w600),
+                  ),
+                if (_syncNotice != null)
+                  GestureDetector(
+                    onTap: _serverUrl != PrefsStore.cloudServerUrl
+                        ? () => _handleUpdateServer(PrefsStore.cloudServerUrl)
+                        : _loadAll,
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: KurmaColors.goldKiswah.withValues(alpha: 0.35)),
+                      ),
+                      child: Text(
+                        _serverUrl != PrefsStore.cloudServerUrl
+                            ? '${_syncNotice!} · Ketuk untuk pakai Cloud Render'
+                            : '${_syncNotice!} · Ketuk untuk muat ulang',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 11, color: KurmaColors.goldKiswah, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ),
                 Expanded(
@@ -304,9 +360,12 @@ class _KurmaShellState extends State<KurmaShell> {
                               api: _api,
                               user: _user,
                               serverUrl: _serverUrl,
+                              initialUpdateCheck: _updateCheck,
                               onSignedIn: _handleSignedIn,
                               onSignedOut: _handleSignedOut,
                               onUpdateServer: _handleUpdateServer,
+                              onNavigateTab: (idx) => setState(() => _tabIdx = idx),
+                              onUpdateChecked: (res) => setState(() => _updateCheck = res),
                             ),
                           ],
                         ),

@@ -8,6 +8,7 @@
     $portSuffix = in_array($port, [80, 443], true) ? '' : ':' . $port;
     $lanDownloadUrl = 'http://' . $lanIp . $portSuffix . '/download/kurma-app.apk';
     $lanApiUrl = 'http://' . $lanIp . ':8088';
+    $apkFileName = 'KurmaSistem-v' . ($appVersion ?? '1.1.0') . '.apk';
 @endphp
 <div class="max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8"
      x-data="{ copied: false, copy(text) { navigator.clipboard?.writeText(text); this.copied = true; setTimeout(() => this.copied = false, 2000); } }">
@@ -20,7 +21,7 @@
                 {{ $orgName }} untuk Android
             </h1>
             <p class="text-xs sm:text-sm text-[#4A382B] dark:text-zinc-300 mt-1.5 max-w-2xl">
-                Akses jadwal pengajian malam, denah ruangan 2D &amp; 3D, pemateri ustadz &amp; pendamping, struktur organisasi 6 tingkat, hingga pengacakan ruang admin langsung dari HP Anda.
+                Akses jadwal pengajian malam, denah ruangan 2D &amp; 3D, pemateri ustadz &amp; pendamping, struktur organisasi 6 tingkat, login admin/panitia ke Cloud Render, serta pembaruan APK otomatis langsung di dalam aplikasi.
             </p>
         </div>
 
@@ -28,7 +29,7 @@
             @if($apkAvailable)
                 <a href="{{ route('guest.download_apk') }}" class="k-btn-primary !py-3 !px-6 !text-sm">
                     <i data-lucide="download" class="w-4 h-4"></i>
-                    Unduh APK Android (v1.0.0 &middot; {{ $apkSizeMb }} MB)
+                    Unduh APK Android (v{{ $appVersion ?? '1.1.0' }} &middot; {{ $apkSizeMb }} MB)
                 </a>
             @else
                 <span class="k-btn-secondary !opacity-70 cursor-not-allowed">File APK sedang disiapkan</span>
@@ -48,7 +49,7 @@
                             <img src="/media/logo-kurma.png" alt="Logo Kurma Mobile" class="w-full h-full object-contain">
                         </div>
                         <div>
-                            <h2 class="font-display text-xl sm:text-2xl font-bold text-[#1A120C] dark:text-white">KurmaSistem-v1.0.0.apk</h2>
+                            <h2 class="font-display text-xl sm:text-2xl font-bold text-[#1A120C] dark:text-white">{{ $apkFileName }}</h2>
                             <p class="text-xs text-[#6B5748] dark:text-zinc-400 mt-0.5">Paket Android Native (Flutter) &middot; Package <span class="font-mono text-amber-500">com.wikrama.kurma.kurma_mobile</span></p>
                         </div>
                     </div>
@@ -61,7 +62,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                     <div class="surface-muted p-3.5">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Versi</p>
-                        <p class="font-display text-lg font-bold text-[#16110D] dark:text-white mt-1">v1.0.0</p>
+                        <p class="font-display text-lg font-bold text-[#16110D] dark:text-white mt-1">v{{ $appVersion ?? '1.1.0' }}</p>
                     </div>
                     <div class="surface-muted p-3.5">
                         <p class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Ukuran</p>
@@ -83,24 +84,35 @@
                         <p class="text-xs text-[#4A382B] dark:text-zinc-300">Cari kelas atau nama ustadz pemateri beserta 3+ pendamping ruangan lengkap dengan tampilan 3D putar sentuh.</p>
                     </div>
                     <div class="surface-muted p-4 space-y-1.5">
-                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Acak Ruang dari HP</p>
-                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Admin &amp; panitia bisa login langsung di app untuk mengacak pemateri/pendamping dan menyimpan ke database Rust API.</p>
+                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Acak Ruang &amp; Login Cloud</p>
+                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Admin &amp; panitia dapat langsung login ke server Render dari jaringan mana saja untuk mengacak ruangan dan memperbarui data.</p>
                     </div>
                     <div class="surface-muted p-4 space-y-1.5">
-                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="building-2" class="w-3.5 h-3.5"></i> Struktur &amp; Layanan Lengkap</p>
-                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Tersedia Struktur 6 Tingkat, Gelar Terpal, Piket Masjid, Absensi H1–H5, Kas Sumbangan, dan Dakwah.</p>
+                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Cek &amp; Pasang Pembaruan di App</p>
+                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Tersedia fitur Pembaruan Aplikasi di tab Akun untuk mengunduh dan memasang versi APK terbaru langsung tanpa cari link manual.</p>
                     </div>
                     <div class="surface-muted p-4 space-y-1.5">
-                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="wifi" class="w-3.5 h-3.5"></i> Siap Wi-Fi Lokal &amp; Render</p>
-                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Menu Akun di app mendukung ganti alamat server (Wi-Fi lokal Laragon atau URL Render nanti) tanpa install ulang APK.</p>
+                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="wifi" class="w-3.5 h-3.5"></i> Siap Cloud Render &amp; Wi-Fi Lokal</p>
+                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Default otomatis terhubung ke Render Cloud dan tetap bisa dialihkan 1-ketuk ke Wi-Fi Laragon lokal di tab Akun.</p>
                     </div>
                 </div>
+
+                @if(!empty($appChangelog))
+                    <div class="surface-muted p-4 space-y-2">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Catatan Rilis v{{ $appVersion ?? '1.1.0' }}</p>
+                        <ul class="space-y-1 text-xs text-[#4A382B] dark:text-zinc-300 list-disc list-inside">
+                            @foreach($appChangelog as $note)
+                                <li>{{ $note }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
 
                 @if($apkAvailable)
                     <div class="pt-2 flex flex-wrap items-center gap-3">
                         <a href="{{ route('guest.download_apk') }}" class="k-btn-primary !py-3 !px-6">
                             <i data-lucide="download" class="w-4 h-4"></i>
-                            Download KurmaSistem-v1.0.0.apk
+                            Download {{ $apkFileName }}
                         </a>
                         @if($apkUpdatedAt)
                             <span class="text-xs text-[#6B5748] dark:text-zinc-400">Diperbarui: {{ $apkUpdatedAt }}</span>
@@ -109,21 +121,21 @@
                 @endif
             </div>
 
-            {{-- Installation & Wi-Fi Connection Guide --}}
+            {{-- Installation & Connection Guide --}}
             <div class="surface-card p-6 space-y-4">
-                <h3 class="font-display font-bold text-base text-[#1A120C] dark:text-white">Panduan Unduh di HP &amp; Koneksi Wi-Fi</h3>
+                <h3 class="font-display font-bold text-base text-[#1A120C] dark:text-white">Panduan Unduh, Pasang &amp; Pembaruan Aplikasi</h3>
                 <ol class="space-y-2.5 text-xs sm:text-sm text-[#4A382B] dark:text-zinc-300 list-decimal list-inside">
-                    <li>Pastikan HP Android dan laptop terhubung di <strong>jaringan Wi-Fi yang sama</strong>.</li>
-                    <li>Buka tautan unduhan APK berikut dari browser HP Android:
+                    <li>Klik tombol <strong>Unduh APK Android</strong> di atas dari HP Anda, atau salin tautan server lokal Wi-Fi:
                         <div class="mt-1.5 flex flex-wrap items-center gap-2">
-                            <code class="px-3 py-1.5 rounded-full bg-black/25 border border-white/10 font-mono text-[11px] text-amber-300 break-all">{{ $lanDownloadUrl }}</code>
-                            <button type="button" @click="copy('{{ $lanDownloadUrl }}')" class="k-btn-secondary !py-1.5 !px-3 !text-[11px]">
+                            <code class="px-3 py-1.5 rounded-full bg-black/25 border border-white/10 font-mono text-[11px] text-amber-300 break-all">{{ url('/download/kurma-app.apk') }}</code>
+                            <button type="button" @click="copy('{{ url('/download/kurma-app.apk') }}')" class="k-btn-secondary !py-1.5 !px-3 !text-[11px]">
                                 <span x-text="copied ? 'Tersalin' : 'Salin Link'"></span>
                             </button>
                         </div>
                     </li>
-                    <li>Buka file <code class="font-mono text-amber-300">KurmaSistem-v1.0.0.apk</code> yang terunduh, lalu izinkan <strong>Instal dari sumber ini</strong> jika diminta Android.</li>
-                    <li>Secara bawaan app mengarah ke server API lokal <code class="font-mono text-amber-300">{{ $lanApiUrl }}</code>. Jika website sudah online di Render (<code class="font-mono text-amber-300">https://kurma-sistem.onrender.com</code>), buka tab <strong>Akun &rarr; Koneksi Server</strong> di aplikasi lalu masukkan <code class="font-mono text-amber-300">https://kurma-sistem-api.onrender.com</code>.</li>
+                    <li>Buka file <code class="font-mono text-amber-300">{{ $apkFileName }}</code> yang terunduh, lalu izinkan <strong>Instal aplikasi yang tidak dikenal</strong> jika diminta Android.</li>
+                    <li>Aplikasi kini otomatis terhubung ke server <strong>Cloud Render</strong> (<code class="font-mono text-amber-300">https://kurma-sistem-api.onrender.com</code>), sehingga login Admin/Panitia langsung aktif tanpa perlu atur IP manual (jika memakai Laragon lokal, tinggal pilih preset <strong>Wi-Fi Laptop</strong> di tab Akun).</li>
+                    <li>Untuk pembaruan berikutnya, cukup buka tab <strong>Akun &rarr; Pembaruan Aplikasi</strong> di dalam app lalu tekan <strong>Cek Pembaruan</strong> atau <strong>Unduh &amp; Pasang</strong>.</li>
                 </ol>
             </div>
         </div>

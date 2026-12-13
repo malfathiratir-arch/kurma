@@ -1,0 +1,13 @@
+{
+    "changelog":  [
+                      "Default server langsung mengarah ke Cloud Render (https://kurma-sistem-api.onrender.com) sehingga login admin dari HP langsung berfungsi.",
+                      "Timeout login diperpanjang 60 detik dengan indikator bangunkan server Render Free \u0026 pencegahan auto-kapitalisasi username.",
+                      "Fitur Cek Pembaruan \u0026 Unduh/Pasang APK langsung dari tab Akun dilengkapi progress bar real-time."
+                  ],
+    "version":  "1.1.0",
+    "minBuildNumber":  1,
+    "releasedAt":  "2026-12-13",
+    "sha256":  "DC29E9CAD9D531039B884397C4129A44CEAF676A910614C0B4C9A0AD4021F60D",
+    "sizeBytes":  52846082,
+    "buildNumber":  2
+}

@@ -60,7 +60,7 @@ async fn login(
     }
 
     let row = crate::q!(
-        "SELECT id, username, password_hash, nama, role, kelas, aktif, created_at FROM users WHERE username = ?",
+        "SELECT id, username, password_hash, nama, role, kelas, aktif, created_at FROM users WHERE LOWER(username) = ?",
     )
     .bind(&uname)
     .fetch_optional(&state.pool)

@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'prefs_store.dart';
 
 class ApiResult {
   final bool ok;
@@ -23,10 +25,25 @@ class KurmaApi {
 
   String normalizeUrl(String url) {
     var clean = url.trim();
-    if (clean.endsWith('/')) {
+    if (clean.isNotEmpty && !clean.startsWith('http://') && !clean.startsWith('https://')) {
+      clean = clean.contains('onrender.com') ? 'https://$clean' : 'http://$clean';
+    }
+    while (clean.endsWith('/')) {
       clean = clean.substring(0, clean.length - 1);
     }
     return clean;
+  }
+
+  String inferWebUrl() {
+    final norm = normalizeUrl(baseUrl);
+    if (norm.contains('kurma-sistem-api.onrender.com')) {
+      return PrefsStore.cloudWebUrl;
+    }
+    final uri = Uri.tryParse(norm);
+    if (uri != null && (uri.host == '10.0.2.2' || uri.host.startsWith('192.168.') || uri.host.startsWith('172.') || uri.host.startsWith('10.') || uri.host == '127.0.0.1')) {
+      return '${uri.scheme}://${uri.host}:8000';
+    }
+    return PrefsStore.cloudWebUrl;
   }
 
   String resolveMediaUrl(String? rawPath) {
@@ -42,9 +59,10 @@ class KurmaApi {
     String method,
     String path, {
     Map<String, dynamic>? body,
-    Duration timeout = const Duration(seconds: 8),
+    Duration timeout = const Duration(seconds: 45),
   }) async {
-    final uri = Uri.parse('${normalizeUrl(baseUrl)}$path');
+    final targetBase = normalizeUrl(baseUrl);
+    final uri = Uri.parse('$targetBase$path');
     final client = HttpClient()..connectionTimeout = timeout;
 
     try {
@@ -81,11 +99,17 @@ class KurmaApi {
               : 'HTTP ${res.statusCode}';
 
       return ApiResult(ok: false, status: res.statusCode, data: parsed, error: errMsg);
+    } on TimeoutException {
+      return ApiResult(
+        ok: false,
+        status: 0,
+        error: 'Server $targetBase lambat merespons (timeout ${timeout.inSeconds} dtk). Jika server Render baru bangun, tunggu sebentar lalu coba lagi.',
+      );
     } on SocketException catch (e) {
       return ApiResult(
         ok: false,
         status: 0,
-        error: 'Tidak dapat terhubung ke $baseUrl (${e.message})',
+        error: 'Tidak dapat terhubung ke $targetBase (${e.message})',
       );
     } catch (e) {
       return ApiResult(ok: false, status: 0, error: e.toString());
@@ -94,7 +118,7 @@ class KurmaApi {
     }
   }
 
-  Future<ApiResult> pingHealth() => request('GET', '/api/health', timeout: const Duration(seconds: 4));
+  Future<ApiResult> pingHealth() => request('GET', '/api/health', timeout: const Duration(seconds: 45));
   Future<ApiResult> fetchDashboard() => request('GET', '/api/dashboard');
   Future<ApiResult> fetchPengajian() => request('GET', '/api/pengajian');
   Future<ApiResult> fetchPengurus() => request('GET', '/api/pengurus');
@@ -108,7 +132,8 @@ class KurmaApi {
   Future<ApiResult> login(String username, String password) => request(
         'POST',
         '/api/auth/login',
-        body: {'username': username, 'password': password},
+        body: {'username': username.trim(), 'password': password},
+        timeout: const Duration(seconds: 60),
       );
 
   Future<ApiResult> register(String username, String password, String nama, String kelas) =>
@@ -116,11 +141,12 @@ class KurmaApi {
         'POST',
         '/api/auth/register',
         body: {
-          'username': username,
+          'username': username.trim(),
           'password': password,
-          'nama': nama,
-          'kelas': kelas,
+          'nama': nama.trim(),
+          'kelas': kelas.trim(),
         },
+        timeout: const Duration(seconds: 60),
       );
 
   Future<ApiResult> postKomentar(int pengajianId, String isi) => request(

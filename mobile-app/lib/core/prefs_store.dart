@@ -2,7 +2,11 @@ import 'package:flutter/services.dart';
 
 class PrefsStore {
   static const _channel = MethodChannel('com.wikrama.kurma/prefs');
-  static const defaultServerUrl = 'http://172.24.28.209:8088';
+  static const cloudServerUrl = 'https://kurma-sistem-api.onrender.com';
+  static const localServerUrl = 'http://172.24.28.209:8088';
+  static const emulatorServerUrl = 'http://10.0.2.2:8088';
+  static const cloudWebUrl = 'https://kurma-sistem.onrender.com';
+  static const defaultServerUrl = cloudServerUrl;
 
   static Future<String?> getString(String key) async {
     try {

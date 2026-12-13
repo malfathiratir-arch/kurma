@@ -17,6 +17,7 @@ Route::get('/piket', [GuestController::class, 'piket'])->name('guest.piket');
 Route::get('/absen', [GuestController::class, 'absensi'])->name('guest.absen');
 Route::get('/organisasi', [GuestController::class, 'organisasi'])->name('guest.organisasi');
 Route::get('/aplikasi', [GuestController::class, 'aplikasi'])->name('guest.aplikasi');
+Route::get('/api/app-version', [GuestController::class, 'appVersion'])->name('guest.app_version');
 Route::get('/download/kurma-app.apk', [GuestController::class, 'downloadApk'])->name('guest.download_apk');
 
 // Unified uploaded file proxy to Rust Axum
