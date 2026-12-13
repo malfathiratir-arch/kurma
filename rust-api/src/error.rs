@@ -43,7 +43,9 @@ impl From<sqlx::Error> for AppError {
         tracing::error!("Database error: {:?}", err);
         match err {
             sqlx::Error::RowNotFound => Self::not_found("Data tidak ditemukan"),
-            sqlx::Error::Database(db_err) if db_err.message().contains("Duplicate") => {
+            sqlx::Error::Database(db_err)
+                if db_err.message().to_lowercase().contains("duplicate") =>
+            {
                 Self::conflict("Data sudah ada / duplikat")
             }
             _ => Self::internal(format!("Database error: {}", err)),

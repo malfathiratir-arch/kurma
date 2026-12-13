@@ -1,15 +1,15 @@
 FROM rust:1-slim-bookworm AS builder
 WORKDIR /app
 
-# Cache dependencies separately for faster rebuilds
+# Cache dependencies separately for faster rebuilds (PostgreSQL for Render cloud)
 COPY Cargo.toml ./
 RUN mkdir -p src && echo "fn main() {}" > src/main.rs
-RUN cargo build --release && rm -rf src
+RUN cargo build --release --no-default-features --features postgres && rm -rf src
 
 # Build actual source
 COPY migrations ./migrations
 COPY src ./src
-RUN touch src/main.rs && cargo build --release
+RUN touch src/main.rs && cargo build --release --no-default-features --features postgres
 
 FROM debian:bookworm-slim
 WORKDIR /app

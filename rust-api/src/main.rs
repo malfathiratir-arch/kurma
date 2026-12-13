@@ -1,5 +1,6 @@
 mod auth;
 mod config;
+mod db;
 mod error;
 mod models;
 mod routes;
@@ -7,7 +8,6 @@ mod seed;
 
 use axum::extract::DefaultBodyLimit;
 use std::net::SocketAddr;
-use sqlx::mysql::MySqlPoolOptions;
 use tower_http::{
     cors::{Any, CorsLayer},
     services::ServeDir,
@@ -19,7 +19,7 @@ use crate::config::AppConfig;
 
 #[derive(Clone)]
 pub struct AppState {
-    pub pool: sqlx::MySqlPool,
+    pub pool: db::DbPool,
     pub config: AppConfig,
 }
 
@@ -38,11 +38,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = AppConfig::from_env();
     tokio::fs::create_dir_all(&config.upload_dir).await?;
 
-    tracing::info!("Connecting to MariaDB...");
-    let pool = MySqlPoolOptions::new()
-        .max_connections(15)
-        .connect(&config.database_url)
-        .await?;
+    tracing::info!("Connecting to database...");
+    let pool = db::connect_pool(&config.database_url).await?;
 
     tracing::info!("Running migrations and seed...");
     seed::run_migrations_and_seed(&pool).await?;

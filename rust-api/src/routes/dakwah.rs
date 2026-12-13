@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::json;
 use sqlx::Row;
 
-use crate::{auth::AuthUser, error::AppError, models::{null_as_default, DakwahDto}, AppState};
+use crate::{auth::AuthUser, db::DbRow, error::AppError, models::{null_as_default, DakwahDto}, AppState};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -28,7 +28,7 @@ pub fn router() -> Router<AppState> {
         .route("/:id", delete(delete_dakwah))
 }
 
-fn row_to_dakwah(r: &sqlx::mysql::MySqlRow) -> DakwahDto {
+fn row_to_dakwah(r: &DbRow) -> DakwahDto {
     DakwahDto {
         id: r.get("id"),
         judul: r.get("judul"),
@@ -59,19 +59,16 @@ async fn create_dakwah(
     }
 
     let tanggal = req.tanggal.unwrap_or_else(|| Utc::now().date_naive());
-    let res = sqlx::query(
+    let id = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO dakwah_posts (judul, pemateri, deskripsi, youtube_id, tanggal) VALUES (?, ?, ?, ?, ?)",
-    )
-    .bind(req.judul.trim())
-    .bind(req.pemateri.trim())
-    .bind(req.deskripsi.trim())
-    .bind(req.youtube_id.as_deref().map(str::trim).filter(|s| !s.is_empty()))
-    .bind(tanggal)
-    .execute(&state.pool)
-    .await?;
-
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM dakwah_posts WHERE id = ?")
+        req.judul.trim(),
+        req.pemateri.trim(),
+        req.deskripsi.trim(),
+        req.youtube_id.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        tanggal,
+    )?;
+    let row = crate::q!("SELECT * FROM dakwah_posts WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -86,7 +83,7 @@ async fn delete_dakwah(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("DELETE FROM dakwah_posts WHERE id = ?")
+    let res = crate::q!("DELETE FROM dakwah_posts WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;

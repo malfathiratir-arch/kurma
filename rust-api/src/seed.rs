@@ -1,10 +1,13 @@
-use sqlx::{MySqlPool, Row};
+use sqlx::Row;
 
-use crate::auth::hash_password;
+use crate::{auth::hash_password, db::DbPool};
 
+#[cfg(feature = "mysql")]
 const INIT_SQL: &str = include_str!("../migrations/001_init.sql");
+#[cfg(feature = "postgres")]
+const INIT_SQL: &str = include_str!("../migrations/001_init_pg.sql");
 
-pub async fn run_migrations_and_seed(pool: &MySqlPool) -> Result<(), Box<dyn std::error::Error>> {
+pub async fn run_migrations_and_seed(pool: &DbPool) -> Result<(), Box<dyn std::error::Error>> {
     for stmt in INIT_SQL.split(';') {
         let s = stmt.trim();
         if !s.is_empty() {
@@ -12,25 +15,37 @@ pub async fn run_migrations_and_seed(pool: &MySqlPool) -> Result<(), Box<dyn std
         }
     }
 
-    // Ensure schema evolution columns exist on both MySQL 8.0 (Laragon) and MariaDB (Render)
-    let has_divisi: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pengurus' AND COLUMN_NAME = 'divisi'",
-    )
-    .fetch_one(pool)
-    .await?;
-    if has_divisi == 0 {
-        sqlx::query("ALTER TABLE pengurus ADD COLUMN divisi VARCHAR(40) NOT NULL DEFAULT 'anggota'")
-            .execute(pool)
-            .await?;
+    #[cfg(feature = "mysql")]
+    {
+        let has_divisi: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pengurus' AND COLUMN_NAME = 'divisi'",
+        )
+        .fetch_one(pool)
+        .await?;
+        if has_divisi == 0 {
+            sqlx::query("ALTER TABLE pengurus ADD COLUMN divisi VARCHAR(40) NOT NULL DEFAULT 'anggota'")
+                .execute(pool)
+                .await?;
+        }
+
+        let has_kelas: i64 = sqlx::query_scalar(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pengurus' AND COLUMN_NAME = 'kelas'",
+        )
+        .fetch_one(pool)
+        .await?;
+        if has_kelas == 0 {
+            sqlx::query("ALTER TABLE pengurus ADD COLUMN kelas VARCHAR(60) NULL")
+                .execute(pool)
+                .await?;
+        }
     }
 
-    let has_kelas: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pengurus' AND COLUMN_NAME = 'kelas'",
-    )
-    .fetch_one(pool)
-    .await?;
-    if has_kelas == 0 {
-        sqlx::query("ALTER TABLE pengurus ADD COLUMN kelas VARCHAR(60) NULL")
+    #[cfg(feature = "postgres")]
+    {
+        sqlx::query("ALTER TABLE pengurus ADD COLUMN IF NOT EXISTS divisi VARCHAR(40) NOT NULL DEFAULT 'anggota'")
+            .execute(pool)
+            .await?;
+        sqlx::query("ALTER TABLE pengurus ADD COLUMN IF NOT EXISTS kelas VARCHAR(60) NULL")
             .execute(pool)
             .await?;
     }
@@ -45,7 +60,7 @@ pub async fn run_migrations_and_seed(pool: &MySqlPool) -> Result<(), Box<dyn std
         let panitia_hash = hash_password("panitia123").map_err(|e| e.message)?;
         let ketua_hash = hash_password("ketua123").map_err(|e| e.message)?;
 
-        sqlx::query(
+        crate::q!(
             "INSERT INTO users (username, password_hash, nama, role, kelas, aktif) VALUES
              ('admin', ?, 'Super Admin', 'admin', NULL, TRUE),
              ('panitia', ?, 'Ahmad Panitia', 'panitia', NULL, TRUE),
@@ -109,38 +124,36 @@ pub async fn run_migrations_and_seed(pool: &MySqlPool) -> Result<(), Box<dyn std
             "MPLB X-1", "SUSULAN"
         ]);
 
-        let res_sp = sqlx::query(
+        let pid_sp = crate::exec_insert_id!(
+            pool,
             "INSERT INTO pengajian (tanggal, tema, lokasi, status, daftar_kelas_json, jadwal_json, panitia_json, petugas_json, pendamping_json, pembimbing_json, pembagian_ruang_json, foto_json, catatan)
-             VALUES ('2026-12-18', 'Pengajian Malam Kelas X Putri', 'Gedung Utama (Lt. 2, 3 & 4)', 'upcoming', ?, ?, ?, ?, ?, ?, ?, '[]', 'Siswa menempati ruangan sesuai rombel masing-masing 15 menit sebelum acara dimulai.')"
-        )
-        .bind(kelas_list.to_string())
-        .bind(serde_json::json!([
-            {"waktu": "19.15", "kegiatan": "Registrasi & Penempatan Ruangan", "keterangan": "Masuk sesuai nomor ruang (210–403)"},
-            {"waktu": "19.30", "kegiatan": "Pembukaan & Tilawah Al-Quran", "keterangan": "Dipandu dari ruang sentral"},
-            {"waktu": "19.50", "kegiatan": "Kajian Inti: Akhlak & Kemuliaan Penuntut Ilmu", "keterangan": "Materi bersama pendamping kelas"},
-            {"waktu": "20.45", "kegiatan": "Refleksi, Tanya Jawab & Doa Penutup", "keterangan": ""}
-        ]).to_string())
-        .bind(serde_json::json!([
-            {"nama": "Muhammad Al-Fathir", "kelas": "XI PPLG 1", "jabatan": "Ketua Kurma"},
-            {"nama": "Siti Nurhaliza", "kelas": "XI DKV 1", "jabatan": "Bagian Harian"}
-        ]).to_string())
-        .bind(serde_json::json!([
-            {"nama": "Rayhan Ramadhan", "kelas": "XI PPLG 2", "tugas": "Koordinator Ruangan"},
-            {"nama": "Nadia Rahmawati", "kelas": "XI MPLB 1", "tugas": "Dokumentasi & Media"}
-        ]).to_string())
-        .bind(serde_json::json!([{"nama": "Ustzh. Siti Rahma, S.Pd", "jabatan": "Pembina Putri"}]).to_string())
-        .bind(serde_json::json!([{"nama": "Ust. Ali Hassan, Lc.", "jabatan": "Penceramah Utama"}]).to_string())
-        .bind(rooms.to_string())
-        .execute(pool)
-        .await?;
+             VALUES ('2026-12-18', 'Pengajian Malam Kelas X Putri', 'Gedung Utama (Lt. 2, 3 & 4)', 'upcoming', ?, ?, ?, ?, ?, ?, ?, '[]', 'Siswa menempati ruangan sesuai rombel masing-masing 15 menit sebelum acara dimulai.')",
+            kelas_list.to_string(),
+            serde_json::json!([
+                {"waktu": "19.15", "kegiatan": "Registrasi & Penempatan Ruangan", "keterangan": "Masuk sesuai nomor ruang (210–403)"},
+                {"waktu": "19.30", "kegiatan": "Pembukaan & Tilawah Al-Quran", "keterangan": "Dipandu dari ruang sentral"},
+                {"waktu": "19.50", "kegiatan": "Kajian Inti: Akhlak & Kemuliaan Penuntut Ilmu", "keterangan": "Materi bersama pendamping kelas"},
+                {"waktu": "20.45", "kegiatan": "Refleksi, Tanya Jawab & Doa Penutup", "keterangan": ""}
+            ]).to_string(),
+            serde_json::json!([
+                {"nama": "Muhammad Al-Fathir", "kelas": "XI PPLG 1", "jabatan": "Ketua Kurma"},
+                {"nama": "Siti Nurhaliza", "kelas": "XI DKV 1", "jabatan": "Bagian Harian"}
+            ]).to_string(),
+            serde_json::json!([
+                {"nama": "Rayhan Ramadhan", "kelas": "XI PPLG 2", "tugas": "Koordinator Ruangan"},
+                {"nama": "Nadia Rahmawati", "kelas": "XI MPLB 1", "tugas": "Dokumentasi & Media"}
+            ]).to_string(),
+            serde_json::json!([{"nama": "Ustzh. Siti Rahma, S.Pd", "jabatan": "Pembina Putri"}]).to_string(),
+            serde_json::json!([{"nama": "Ust. Ali Hassan, Lc.", "jabatan": "Penceramah Utama"}]).to_string(),
+            rooms.to_string(),
+        )?;
 
-        let pid_sp = res_sp.last_insert_id() as i64;
-        let gt_sp_count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM gelar_terpal WHERE pengajian_id = ?")
+        let gt_sp_count: i64 = crate::q_scalar!(i64, "SELECT COUNT(*) FROM gelar_terpal WHERE pengajian_id = ?")
             .bind(pid_sp)
             .fetch_one(pool)
             .await?;
         if gt_sp_count == 0 {
-            sqlx::query(
+            crate::q!(
                 "INSERT INTO gelar_terpal (pengajian_id, tanggal, tema, tanggal_hari, kelas, lokasi, pendamping_json, pembimbing_json, panitia_json, petugas_json, foto_json, catatan, status)
                  VALUES (?, '2026-12-18', 'Pengajian Malam Kelas X Putri', 'Jumat, 18 Desember 2026', 'PPLG X-1 & HTL X-1', 'Ruang 221 (Lantai 2)', ?, ?, ?, ?, '[]', 'Harap membawa alat tulis dan Al-Quran', 'upcoming')"
             )
@@ -153,16 +166,23 @@ pub async fn run_migrations_and_seed(pool: &MySqlPool) -> Result<(), Box<dyn std
             .await?;
         }
     } else {
-        // Upgrade existing default fixture once to include pemateri + 4 pendamping per room
+        #[cfg(feature = "mysql")]
         let cur_json: Option<String> = sqlx::query_scalar(
             "SELECT CAST(pembagian_ruang_json AS CHAR) FROM pengajian WHERE tema = 'Pengajian Malam Kelas X Putri' LIMIT 1",
         )
         .fetch_optional(pool)
         .await?
         .flatten();
+        #[cfg(feature = "postgres")]
+        let cur_json: Option<String> = sqlx::query_scalar(
+            "SELECT pembagian_ruang_json::TEXT FROM pengajian WHERE tema = 'Pengajian Malam Kelas X Putri' LIMIT 1",
+        )
+        .fetch_optional(pool)
+        .await?
+        .flatten();
         if let Some(txt) = cur_json {
             if !txt.contains("\"pemateri\"") {
-                sqlx::query(
+                crate::q!(
                     "UPDATE pengajian SET pembagian_ruang_json = ? WHERE tema = 'Pengajian Malam Kelas X Putri'",
                 )
                 .bind(rooms_v2.to_string())
@@ -222,7 +242,7 @@ pub async fn run_migrations_and_seed(pool: &MySqlPool) -> Result<(), Box<dyn std
         .fetch_one(pool)
         .await?;
     if piket_count == 0 {
-        sqlx::query(
+        crate::q!(
             "INSERT INTO piket_jadwal (tanggal, petugas_json) VALUES
              ('2026-12-14', ?),
              ('2026-12-15', ?)"
@@ -257,7 +277,7 @@ pub async fn run_migrations_and_seed(pool: &MySqlPool) -> Result<(), Box<dyn std
         .fetch_one(pool)
         .await?;
     if setting_count == 0 {
-        sqlx::query("INSERT INTO app_settings (setting_key, setting_value_json) VALUES ('absensi_tanggal', ?)")
+        crate::q!("INSERT INTO app_settings (setting_key, setting_value_json) VALUES ('absensi_tanggal', ?)")
             .bind(serde_json::json!(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"]).to_string())
             .execute(pool)
             .await?;

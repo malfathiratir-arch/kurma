@@ -10,6 +10,7 @@ use sqlx::Row;
 
 use crate::{
     auth::AuthUser,
+    db::DbRow,
     error::AppError,
     models::{parse_json_col, AbsensiDto},
     AppState,
@@ -87,7 +88,7 @@ pub fn router() -> Router<AppState> {
         .route("/:id", patch(update_siswa).delete(delete_siswa))
 }
 
-fn row_to_absensi(r: &sqlx::mysql::MySqlRow) -> AbsensiDto {
+fn row_to_absensi(r: &DbRow) -> AbsensiDto {
     AbsensiDto {
         id: r.get("id"),
         nama: r.get("nama"),
@@ -133,9 +134,19 @@ async fn update_tanggal(
     auth.require_roles(&["admin", "panitia"])?;
 
     let json_str = serde_json::to_string(&req.tanggal).unwrap();
+    #[cfg(feature = "mysql")]
     sqlx::query(
         "INSERT INTO app_settings (setting_key, setting_value_json) VALUES ('absensi_tanggal', ?)
          ON DUPLICATE KEY UPDATE setting_value_json = VALUES(setting_value_json)",
+    )
+    .bind(&json_str)
+    .execute(&state.pool)
+    .await?;
+
+    #[cfg(feature = "postgres")]
+    sqlx::query(
+        "INSERT INTO app_settings (setting_key, setting_value_json) VALUES ('absensi_tanggal', $1)
+         ON CONFLICT (setting_key) DO UPDATE SET setting_value_json = EXCLUDED.setting_value_json",
     )
     .bind(&json_str)
     .execute(&state.pool)
@@ -162,24 +173,21 @@ async fn create_siswa(
     let gender = if req.gender == "P" { "P" } else { "L" };
     let abs = req.absensi.unwrap_or([false; 5]);
 
-    let res = sqlx::query(
+    let id = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO absensi_siswa (nama, kelas, rombel, rayon, gender, h1, h2, h3, h4, h5) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    )
-    .bind(req.nama.trim())
-    .bind(req.kelas.trim())
-    .bind(req.rombel.trim())
-    .bind(req.rayon.trim())
-    .bind(gender)
-    .bind(abs[0])
-    .bind(abs[1])
-    .bind(abs[2])
-    .bind(abs[3])
-    .bind(abs[4])
-    .execute(&state.pool)
-    .await?;
-
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM absensi_siswa WHERE id = ?")
+        req.nama.trim(),
+        req.kelas.trim(),
+        req.rombel.trim(),
+        req.rayon.trim(),
+        gender,
+        abs[0],
+        abs[1],
+        abs[2],
+        abs[3],
+        abs[4],
+    )?;
+    let row = crate::q!("SELECT * FROM absensi_siswa WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -212,8 +220,8 @@ async fn bulk_insert(
     let count = valid.len();
     for r in valid {
         let g = if r.gender == "P" { "P" } else { "L" };
-        sqlx::query(
-            "INSERT INTO absensi_siswa (nama, kelas, rombel, rayon, gender) VALUES (?, ?, ?, ?, ?)",
+        crate::q!(
+            "INSERT INTO absensi_siswa (nama, kelas, rombel, rayon, gender) VALUES (?, ?, ?, ?, ?)"
         )
         .bind(r.nama.trim())
         .bind(r.kelas.trim())
@@ -246,7 +254,7 @@ async fn bulk_delete(
 
     let mut deleted: u64 = 0;
     for id in req.ids {
-        let res = sqlx::query("DELETE FROM absensi_siswa WHERE id = ?")
+        let res = crate::q!("DELETE FROM absensi_siswa WHERE id = ?")
             .bind(id)
             .execute(&state.pool)
             .await?;
@@ -272,7 +280,7 @@ async fn update_group(
 
     let mut updated: u64 = 0;
     for id in req.ids {
-        let res = sqlx::query("UPDATE absensi_siswa SET kelas = ?, rombel = ? WHERE id = ?")
+        let res = crate::q!("UPDATE absensi_siswa SET kelas = ?, rombel = ? WHERE id = ?")
             .bind(req.kelas.trim())
             .bind(req.rombel.trim())
             .bind(id)
@@ -302,12 +310,12 @@ async fn toggle_check(
     };
 
     let sql = format!("UPDATE absensi_siswa SET {} = NOT {} WHERE id = ?", col, col);
-    let res = sqlx::query(&sql).bind(id).execute(&state.pool).await?;
+    let res = crate::q!(&sql).bind(id).execute(&state.pool).await?;
     if res.rows_affected() == 0 {
         return Err(AppError::not_found("Data tidak ditemukan"));
     }
 
-    let row = sqlx::query("SELECT * FROM absensi_siswa WHERE id = ?")
+    let row = crate::q!("SELECT * FROM absensi_siswa WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -323,7 +331,7 @@ async fn update_siswa(
 ) -> Result<Json<AbsensiDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let row = sqlx::query("SELECT * FROM absensi_siswa WHERE id = ?")
+    let row = crate::q!("SELECT * FROM absensi_siswa WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -354,7 +362,7 @@ async fn update_siswa(
         .filter(|g| g == "L" || g == "P")
         .unwrap_or_else(|| row.get("gender"));
 
-    sqlx::query("UPDATE absensi_siswa SET nama = ?, kelas = ?, rombel = ?, rayon = ?, gender = ? WHERE id = ?")
+    crate::q!("UPDATE absensi_siswa SET nama = ?, kelas = ?, rombel = ?, rayon = ?, gender = ? WHERE id = ?")
         .bind(nama)
         .bind(kelas)
         .bind(rombel)
@@ -364,7 +372,7 @@ async fn update_siswa(
         .execute(&state.pool)
         .await?;
 
-    let updated = sqlx::query("SELECT * FROM absensi_siswa WHERE id = ?")
+    let updated = crate::q!("SELECT * FROM absensi_siswa WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -395,7 +403,7 @@ async fn delete_siswa(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("DELETE FROM absensi_siswa WHERE id = ?")
+    let res = crate::q!("DELETE FROM absensi_siswa WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;

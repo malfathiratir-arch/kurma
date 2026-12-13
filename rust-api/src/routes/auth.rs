@@ -10,6 +10,7 @@ use sqlx::Row;
 
 use crate::{
     auth::{hash_password, sign_token, verify_password, AuthUser},
+    db::DbRow,
     error::AppError,
     models::UserDto,
     AppState,
@@ -37,7 +38,7 @@ pub fn router() -> Router<AppState> {
         .route("/register-status", get(register_status))
 }
 
-fn row_to_user(row: &sqlx::mysql::MySqlRow) -> UserDto {
+fn row_to_user(row: &DbRow) -> UserDto {
     UserDto {
         id: row.get("id"),
         username: row.get("username"),
@@ -58,7 +59,7 @@ async fn login(
         return Err(AppError::bad_request("Username dan password wajib diisi"));
     }
 
-    let row = sqlx::query(
+    let row = crate::q!(
         "SELECT id, username, password_hash, nama, role, kelas, aktif, created_at FROM users WHERE username = ?",
     )
     .bind(&uname)
@@ -106,7 +107,7 @@ async fn register(
         ));
     }
 
-    let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE username = ?")
+    let exists: i64 = crate::q_scalar!(i64, "SELECT COUNT(*) FROM users WHERE username = ?")
         .bind(&uname)
         .fetch_one(&state.pool)
         .await?;
@@ -115,18 +116,16 @@ async fn register(
     }
 
     let hash = hash_password(&req.password)?;
-    let res = sqlx::query(
+    let new_id = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO users (username, password_hash, nama, role, kelas, aktif) VALUES (?, ?, ?, 'ketua_kelas', ?, TRUE)",
-    )
-    .bind(&uname)
-    .bind(&hash)
-    .bind(nama)
-    .bind(req.kelas.as_deref().map(str::trim).filter(|s| !s.is_empty()))
-    .execute(&state.pool)
-    .await?;
+        &uname,
+        &hash,
+        nama,
+        req.kelas.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+    )?;
 
-    let new_id = res.last_insert_id() as i64;
-    let row = sqlx::query(
+    let row = crate::q!(
         "SELECT id, username, nama, role, kelas, aktif, created_at FROM users WHERE id = ?",
     )
     .bind(new_id)
@@ -146,7 +145,7 @@ async fn me(
     auth: AuthUser,
     State(state): State<AppState>,
 ) -> Result<Json<serde_json::Value>, AppError> {
-    let row = sqlx::query(
+    let row = crate::q!(
         "SELECT id, username, nama, role, kelas, aktif, created_at FROM users WHERE id = ?",
     )
     .bind(auth.id)

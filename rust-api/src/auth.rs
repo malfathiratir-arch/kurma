@@ -87,8 +87,8 @@ impl FromRequestParts<AppState> for AuthUser {
         )
         .map_err(|_| AppError::unauthorized("Sesi berakhir atau token tidak valid"))?;
 
-        let row = sqlx::query(
-            "SELECT id, username, nama, role, kelas, aktif FROM users WHERE id = ?",
+        let row = crate::q!(
+            "SELECT id, username, nama, role, kelas, aktif FROM users WHERE id = ?"
         )
         .bind(decoded.claims.sub)
         .fetch_optional(&state.pool)

@@ -10,6 +10,7 @@ use sqlx::Row;
 
 use crate::{
     auth::{hash_password, AuthUser},
+    db::DbRow,
     error::AppError,
     models::UserDto,
     AppState,
@@ -42,7 +43,7 @@ pub fn router() -> Router<AppState> {
         .route("/:id/toggle-aktif", patch(toggle_aktif))
 }
 
-fn row_to_user(r: &sqlx::mysql::MySqlRow) -> UserDto {
+fn row_to_user(r: &DbRow) -> UserDto {
     UserDto {
         id: r.get("id"),
         username: r.get("username"),
@@ -92,7 +93,7 @@ async fn create_user(
         return Err(AppError::forbidden("Hanya admin yang bisa membuat akun panitia/admin"));
     }
 
-    let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM users WHERE username = ?")
+    let exists: i64 = crate::q_scalar!(i64, "SELECT COUNT(*) FROM users WHERE username = ?")
         .bind(&uname)
         .fetch_one(&state.pool)
         .await?;
@@ -103,20 +104,18 @@ async fn create_user(
     let hash = hash_password(&req.password)?;
     let aktif = req.aktif.unwrap_or(true);
 
-    let res = sqlx::query(
+    let id = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO users (username, password_hash, nama, role, kelas, aktif) VALUES (?, ?, ?, ?, ?, ?)",
-    )
-    .bind(&uname)
-    .bind(&hash)
-    .bind(nama)
-    .bind(&role)
-    .bind(req.kelas.as_deref().map(str::trim).filter(|s| !s.is_empty()))
-    .bind(aktif)
-    .execute(&state.pool)
-    .await?;
+        &uname,
+        &hash,
+        nama,
+        &role,
+        req.kelas.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+        aktif,
+    )?;
 
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query(
+    let row = crate::q!(
         "SELECT id, username, nama, role, kelas, aktif, created_at FROM users WHERE id = ?",
     )
     .bind(id)
@@ -134,7 +133,7 @@ async fn update_user(
 ) -> Result<Json<UserDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let row = sqlx::query(
+    let row = crate::q!(
         "SELECT id, username, password_hash, nama, role, kelas, aktif, created_at FROM users WHERE id = ?",
     )
     .bind(id)
@@ -168,7 +167,7 @@ async fn update_user(
         _ => row.get("password_hash"),
     };
 
-    sqlx::query(
+    crate::q!(
         "UPDATE users SET username = ?, password_hash = ?, nama = ?, role = ?, kelas = ?, aktif = ? WHERE id = ?",
     )
     .bind(new_username)
@@ -181,7 +180,7 @@ async fn update_user(
     .execute(&state.pool)
     .await?;
 
-    let updated = sqlx::query(
+    let updated = crate::q!(
         "SELECT id, username, nama, role, kelas, aktif, created_at FROM users WHERE id = ?",
     )
     .bind(id)
@@ -202,7 +201,7 @@ async fn delete_user(
         return Err(AppError::bad_request("Tidak bisa menghapus akun sendiri"));
     }
 
-    let res = sqlx::query("DELETE FROM users WHERE id = ?")
+    let res = crate::q!("DELETE FROM users WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;
@@ -221,7 +220,7 @@ async fn toggle_aktif(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("UPDATE users SET aktif = NOT aktif WHERE id = ?")
+    let res = crate::q!("UPDATE users SET aktif = NOT aktif WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;
@@ -230,7 +229,7 @@ async fn toggle_aktif(
         return Err(AppError::not_found("User tidak ditemukan"));
     }
 
-    let row = sqlx::query(
+    let row = crate::q!(
         "SELECT id, username, nama, role, kelas, aktif, created_at FROM users WHERE id = ?",
     )
     .bind(id)

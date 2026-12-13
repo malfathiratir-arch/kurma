@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::json;
 use sqlx::Row;
 
-use crate::{auth::AuthUser, error::AppError, models::SumbanganDto, AppState};
+use crate::{auth::AuthUser, db::DbRow, error::AppError, models::SumbanganDto, AppState};
 
 #[derive(Deserialize)]
 struct CreateSumbanganReq {
@@ -28,7 +28,7 @@ pub fn router() -> Router<AppState> {
         .route("/:id", delete(delete_sumbangan))
 }
 
-fn row_to_sumbangan(r: &sqlx::mysql::MySqlRow) -> SumbanganDto {
+fn row_to_sumbangan(r: &DbRow) -> SumbanganDto {
     SumbanganDto {
         id: r.get("id"),
         nama: r.get("nama"),
@@ -66,16 +66,15 @@ async fn create_sumbangan(
     };
     let tanggal = req.tanggal.unwrap_or_else(|| Utc::now().date_naive());
 
-    let res = sqlx::query("INSERT INTO sumbangan (nama, nominal, tipe, tanggal) VALUES (?, ?, ?, ?)")
-        .bind(req.nama.trim())
-        .bind(req.nominal)
-        .bind(tipe)
-        .bind(tanggal)
-        .execute(&state.pool)
-        .await?;
-
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM sumbangan WHERE id = ?")
+    let id = crate::exec_insert_id!(
+        &state.pool,
+        "INSERT INTO sumbangan (nama, nominal, tipe, tanggal) VALUES (?, ?, ?, ?)",
+        req.nama.trim(),
+        req.nominal,
+        tipe,
+        tanggal,
+    )?;
+    let row = crate::q!("SELECT * FROM sumbangan WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -90,7 +89,7 @@ async fn delete_sumbangan(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("DELETE FROM sumbangan WHERE id = ?")
+    let res = crate::q!("DELETE FROM sumbangan WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;

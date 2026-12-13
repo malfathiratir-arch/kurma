@@ -11,6 +11,7 @@ use sqlx::Row;
 
 use crate::{
     auth::AuthUser,
+    db::{DbPool, DbRow},
     error::AppError,
     models::{null_as_default, parse_json_col, GelarTerpalDto, PersonilItem},
     routes::upload_helper::{delete_upload_by_url, save_image_bytes},
@@ -59,7 +60,7 @@ pub fn router() -> Router<AppState> {
         .route("/:id/foto", post(upload_foto).delete(delete_foto))
 }
 
-fn row_to_gelar(r: &sqlx::mysql::MySqlRow) -> GelarTerpalDto {
+fn row_to_gelar(r: &DbRow) -> GelarTerpalDto {
     GelarTerpalDto {
         id: r.get("id"),
         pengajian_id: r.get("pengajian_id"),
@@ -84,7 +85,7 @@ async fn list_gelar(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<GelarTerpalDto>>, AppError> {
     let rows = if let Some(pid) = q.pengajian_id {
-        sqlx::query("SELECT * FROM gelar_terpal WHERE pengajian_id = ? ORDER BY tanggal DESC, id DESC")
+        crate::q!("SELECT * FROM gelar_terpal WHERE pengajian_id = ? ORDER BY tanggal DESC, id DESC")
             .bind(pid)
             .fetch_all(&state.pool)
             .await?
@@ -101,7 +102,7 @@ async fn get_gelar(
     Path(id): Path<i64>,
     State(state): State<AppState>,
 ) -> Result<Json<GelarTerpalDto>, AppError> {
-    let row = sqlx::query("SELECT * FROM gelar_terpal WHERE id = ?")
+    let row = crate::q!("SELECT * FROM gelar_terpal WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -111,12 +112,12 @@ async fn get_gelar(
 }
 
 async fn resolve_pengajian_meta(
-    pool: &sqlx::MySqlPool,
+    pool: &DbPool,
     pengajian_id: i64,
     tanggal: Option<NaiveDate>,
     tema: Option<String>,
 ) -> Result<(NaiveDate, String), AppError> {
-    let p = sqlx::query("SELECT tanggal, tema FROM pengajian WHERE id = ?")
+    let p = crate::q!("SELECT tanggal, tema FROM pengajian WHERE id = ?")
         .bind(pengajian_id)
         .fetch_optional(pool)
         .await?
@@ -141,27 +142,24 @@ async fn create_gelar(
     let (tanggal, tema) =
         resolve_pengajian_meta(&state.pool, req.pengajian_id, req.tanggal, req.tema).await?;
 
-    let res = sqlx::query(
+    let id = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO gelar_terpal (pengajian_id, tanggal, tema, tanggal_hari, kelas, lokasi, pendamping_json, pembimbing_json, panitia_json, petugas_json, foto_json, catatan, status)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?)",
-    )
-    .bind(req.pengajian_id)
-    .bind(tanggal)
-    .bind(tema.trim())
-    .bind(req.tanggal_hari.as_deref())
-    .bind(req.kelas.trim())
-    .bind(req.lokasi.trim())
-    .bind(serde_json::to_string(&req.pendamping).unwrap())
-    .bind(serde_json::to_string(&req.pembimbing).unwrap())
-    .bind(serde_json::to_string(&req.panitia).unwrap())
-    .bind(serde_json::to_string(&req.petugas).unwrap())
-    .bind(req.catatan.as_deref())
-    .bind(&req.status)
-    .execute(&state.pool)
-    .await?;
-
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM gelar_terpal WHERE id = ?")
+        req.pengajian_id,
+        tanggal,
+        tema.trim(),
+        req.tanggal_hari.as_deref(),
+        req.kelas.trim(),
+        req.lokasi.trim(),
+        serde_json::to_string(&req.pendamping).unwrap(),
+        serde_json::to_string(&req.pembimbing).unwrap(),
+        serde_json::to_string(&req.panitia).unwrap(),
+        serde_json::to_string(&req.petugas).unwrap(),
+        req.catatan.as_deref(),
+        &req.status,
+    )?;
+    let row = crate::q!("SELECT * FROM gelar_terpal WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -180,7 +178,7 @@ async fn update_gelar(
     let (tanggal, tema) =
         resolve_pengajian_meta(&state.pool, req.pengajian_id, req.tanggal, req.tema).await?;
 
-    let res = sqlx::query(
+    let res = crate::q!(
         "UPDATE gelar_terpal SET pengajian_id = ?, tanggal = ?, tema = ?, tanggal_hari = ?, kelas = ?, lokasi = ?, pendamping_json = ?, pembimbing_json = ?, panitia_json = ?, petugas_json = ?, catatan = ?, status = ? WHERE id = ?",
     )
     .bind(req.pengajian_id)
@@ -203,7 +201,7 @@ async fn update_gelar(
         return Err(AppError::not_found("Gelar Terpal tidak ditemukan"));
     }
 
-    let row = sqlx::query("SELECT * FROM gelar_terpal WHERE id = ?")
+    let row = crate::q!("SELECT * FROM gelar_terpal WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -218,7 +216,7 @@ async fn delete_gelar(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("DELETE FROM gelar_terpal WHERE id = ?")
+    let res = crate::q!("DELETE FROM gelar_terpal WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;
@@ -238,7 +236,7 @@ async fn upload_foto(
 ) -> Result<Json<GelarTerpalDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let row = sqlx::query("SELECT * FROM gelar_terpal WHERE id = ?")
+    let row = crate::q!("SELECT * FROM gelar_terpal WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -269,13 +267,13 @@ async fn upload_foto(
         return Err(AppError::bad_request("Tidak ada file gambar valid yang diterima server"));
     }
 
-    sqlx::query("UPDATE gelar_terpal SET foto_json = ? WHERE id = ?")
+    crate::q!("UPDATE gelar_terpal SET foto_json = ? WHERE id = ?")
         .bind(serde_json::to_string(&fotos).unwrap())
         .bind(id)
         .execute(&state.pool)
         .await?;
 
-    let updated = sqlx::query("SELECT * FROM gelar_terpal WHERE id = ?")
+    let updated = crate::q!("SELECT * FROM gelar_terpal WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -291,7 +289,7 @@ async fn delete_foto(
 ) -> Result<Json<GelarTerpalDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let row = sqlx::query("SELECT * FROM gelar_terpal WHERE id = ?")
+    let row = crate::q!("SELECT * FROM gelar_terpal WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -300,7 +298,7 @@ async fn delete_foto(
     let mut fotos: Vec<String> = parse_json_col(&row, "foto_json");
     fotos.retain(|u| u != &req.url);
 
-    sqlx::query("UPDATE gelar_terpal SET foto_json = ? WHERE id = ?")
+    crate::q!("UPDATE gelar_terpal SET foto_json = ? WHERE id = ?")
         .bind(serde_json::to_string(&fotos).unwrap())
         .bind(id)
         .execute(&state.pool)
@@ -308,7 +306,7 @@ async fn delete_foto(
 
     delete_upload_by_url(&state.config.upload_dir, &req.url).await;
 
-    let updated = sqlx::query("SELECT * FROM gelar_terpal WHERE id = ?")
+    let updated = crate::q!("SELECT * FROM gelar_terpal WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;

@@ -9,6 +9,7 @@ use sqlx::Row;
 
 use crate::{
     auth::AuthUser,
+    db::DbRow,
     error::AppError,
     models::PengurusDto,
     routes::upload_helper::{delete_upload_by_url, save_image_bytes},
@@ -32,7 +33,7 @@ fn normalize_divisi(raw: &str) -> &'static str {
     }
 }
 
-fn row_to_pengurus(r: &sqlx::mysql::MySqlRow) -> PengurusDto {
+fn row_to_pengurus(r: &DbRow) -> PengurusDto {
     PengurusDto {
         id: r.get("id"),
         nama: r.get("nama"),
@@ -127,20 +128,17 @@ async fn create_pengurus(
         return Err(AppError::bad_request("Nama dan jabatan wajib diisi"));
     }
 
-    let res = sqlx::query(
+    let id = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO pengurus (nama, jabatan, divisi, kelas, foto, urutan) VALUES (?, ?, ?, ?, ?, ?)",
-    )
-    .bind(parsed.nama.trim())
-    .bind(parsed.jabatan.trim())
-    .bind(&parsed.divisi)
-    .bind(parsed.kelas.as_deref())
-    .bind(parsed.foto_url.as_deref().unwrap_or(""))
-    .bind(parsed.urutan)
-    .execute(&state.pool)
-    .await?;
-
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM pengurus WHERE id = ?")
+        parsed.nama.trim(),
+        parsed.jabatan.trim(),
+        &parsed.divisi,
+        parsed.kelas.as_deref(),
+        parsed.foto_url.as_deref().unwrap_or(""),
+        parsed.urutan,
+    )?;
+    let row = crate::q!("SELECT * FROM pengurus WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -156,7 +154,7 @@ async fn update_pengurus(
 ) -> Result<Json<PengurusDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let existing = sqlx::query("SELECT * FROM pengurus WHERE id = ?")
+    let existing = crate::q!("SELECT * FROM pengurus WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -183,7 +181,7 @@ async fn update_pengurus(
         None => old_foto,
     };
 
-    sqlx::query(
+    crate::q!(
         "UPDATE pengurus SET nama = ?, jabatan = ?, divisi = ?, kelas = ?, foto = ?, urutan = ? WHERE id = ?",
     )
     .bind(final_nama)
@@ -196,7 +194,7 @@ async fn update_pengurus(
     .execute(&state.pool)
     .await?;
 
-    let updated = sqlx::query("SELECT * FROM pengurus WHERE id = ?")
+    let updated = crate::q!("SELECT * FROM pengurus WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -211,14 +209,14 @@ async fn delete_pengurus(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let existing = sqlx::query("SELECT foto FROM pengurus WHERE id = ?")
+    let existing = crate::q!("SELECT foto FROM pengurus WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
         .ok_or_else(|| AppError::not_found("Pengurus tidak ditemukan"))?;
     let foto: String = existing.get("foto");
 
-    sqlx::query("DELETE FROM pengurus WHERE id = ?")
+    crate::q!("DELETE FROM pengurus WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;

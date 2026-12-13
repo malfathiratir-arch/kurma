@@ -1,7 +1,15 @@
+databases:
+  - name: kurma-db
+    plan: free
+    region: singapore
+    databaseName: kurma_modern
+    user: kurma_user
+
 services:
   - type: web
     name: kurma-sistem-api
     runtime: docker
+    region: singapore
     rootDir: rust-api
     dockerfilePath: ./Dockerfile
     plan: free
@@ -10,7 +18,9 @@ services:
       - key: PORT
         value: "8080"
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: kurma-db
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: UPLOAD_DIR
@@ -19,6 +29,7 @@ services:
   - type: web
     name: kurma-sistem
     runtime: docker
+    region: singapore
     rootDir: laravel-web
     dockerfilePath: ./Dockerfile
     plan: free

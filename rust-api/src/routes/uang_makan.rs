@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::json;
 use sqlx::Row;
 
-use crate::{auth::AuthUser, error::AppError, models::UangMakanDto, AppState};
+use crate::{auth::AuthUser, db::DbRow, error::AppError, models::UangMakanDto, AppState};
 
 #[derive(Deserialize)]
 struct UpsertUangMakanReq {
@@ -25,7 +25,7 @@ pub fn router() -> Router<AppState> {
         .route("/:id", put(update_uang_makan).delete(delete_uang_makan))
 }
 
-fn row_to_um(r: &sqlx::mysql::MySqlRow) -> UangMakanDto {
+fn row_to_um(r: &DbRow) -> UangMakanDto {
     UangMakanDto {
         id: r.get("id"),
         user_id: r.get("user_id"),
@@ -43,7 +43,7 @@ async fn list_uang_makan(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<UangMakanDto>>, AppError> {
     let rows = if auth.role == "ketua_kelas" {
-        sqlx::query("SELECT * FROM uang_makan WHERE user_id = ? ORDER BY tanggal DESC, id DESC")
+        crate::q!("SELECT * FROM uang_makan WHERE user_id = ? ORDER BY tanggal DESC, id DESC")
             .bind(auth.id)
             .fetch_all(&state.pool)
             .await?
@@ -68,20 +68,17 @@ async fn create_uang_makan(
     }
 
     let today = Utc::now().date_naive();
-    let res = sqlx::query(
+    let id = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO uang_makan (user_id, nama, nominal, kelas, admin_input, tanggal) VALUES (?, ?, ?, ?, ?, ?)",
-    )
-    .bind(auth.id)
-    .bind(req.nama.trim())
-    .bind(req.nominal)
-    .bind(req.kelas.trim())
-    .bind(&auth.nama)
-    .bind(today)
-    .execute(&state.pool)
-    .await?;
-
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM uang_makan WHERE id = ?")
+        auth.id,
+        req.nama.trim(),
+        req.nominal,
+        req.kelas.trim(),
+        &auth.nama,
+        today,
+    )?;
+    let row = crate::q!("SELECT * FROM uang_makan WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -97,7 +94,7 @@ async fn update_uang_makan(
 ) -> Result<Json<UangMakanDto>, AppError> {
     auth.require_roles(&["admin", "panitia", "ketua_kelas"])?;
 
-    let existing = sqlx::query("SELECT user_id FROM uang_makan WHERE id = ?")
+    let existing = crate::q!("SELECT user_id FROM uang_makan WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -108,7 +105,7 @@ async fn update_uang_makan(
         return Err(AppError::forbidden("Anda hanya bisa mengubah data milik sendiri"));
     }
 
-    sqlx::query("UPDATE uang_makan SET nama = ?, nominal = ?, kelas = ? WHERE id = ?")
+    crate::q!("UPDATE uang_makan SET nama = ?, nominal = ?, kelas = ? WHERE id = ?")
         .bind(req.nama.trim())
         .bind(req.nominal)
         .bind(req.kelas.trim())
@@ -116,7 +113,7 @@ async fn update_uang_makan(
         .execute(&state.pool)
         .await?;
 
-    let row = sqlx::query("SELECT * FROM uang_makan WHERE id = ?")
+    let row = crate::q!("SELECT * FROM uang_makan WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -131,7 +128,7 @@ async fn delete_uang_makan(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia", "ketua_kelas"])?;
 
-    let existing = sqlx::query("SELECT user_id FROM uang_makan WHERE id = ?")
+    let existing = crate::q!("SELECT user_id FROM uang_makan WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -142,7 +139,7 @@ async fn delete_uang_makan(
         return Err(AppError::forbidden("Anda hanya bisa menghapus data milik sendiri"));
     }
 
-    sqlx::query("DELETE FROM uang_makan WHERE id = ?")
+    crate::q!("DELETE FROM uang_makan WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;

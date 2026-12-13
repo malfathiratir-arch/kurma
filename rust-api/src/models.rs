@@ -1,6 +1,8 @@
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{de::DeserializeOwned, Deserialize, Deserializer, Serialize};
-use sqlx::{mysql::MySqlRow, Row};
+use sqlx::Row;
+
+use crate::db::DbRow;
 
 /// Treats explicit JSON `null` gracefully as `T::default()` (prevents 422 when empty strings arrive as `null`).
 pub fn null_as_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
@@ -14,7 +16,7 @@ where
 
 /// MariaDB represents JSON columns as LONGTEXT over wire protocol, while MySQL 8 uses JSON.
 /// This helper safely decodes both representations.
-pub fn parse_json_col<T: DeserializeOwned + Default>(row: &MySqlRow, col: &str) -> T {
+pub fn parse_json_col<T: DeserializeOwned + Default>(row: &DbRow, col: &str) -> T {
     if let Ok(s) = row.try_get::<String, _>(col) {
         if let Ok(val) = serde_json::from_str::<T>(&s) {
             return val;

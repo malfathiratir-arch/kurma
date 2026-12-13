@@ -11,6 +11,7 @@ use sqlx::Row;
 
 use crate::{
     auth::AuthUser,
+    db::DbRow,
     error::AppError,
     models::{null_as_default, parse_json_col, PetugasPiketItem, PiketDto},
     AppState,
@@ -29,7 +30,7 @@ pub fn router() -> Router<AppState> {
         .route("/:id", get(get_piket).put(update_piket).delete(delete_piket))
 }
 
-fn row_to_piket(r: &sqlx::mysql::MySqlRow) -> PiketDto {
+fn row_to_piket(r: &DbRow) -> PiketDto {
     PiketDto {
         id: r.get("id"),
         tanggal: r.get("tanggal"),
@@ -50,7 +51,7 @@ async fn get_piket(
     Path(id): Path<i64>,
     State(state): State<AppState>,
 ) -> Result<Json<PiketDto>, AppError> {
-    let row = sqlx::query("SELECT * FROM piket_jadwal WHERE id = ?")
+    let row = crate::q!("SELECT * FROM piket_jadwal WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -66,14 +67,13 @@ async fn create_piket(
 ) -> Result<(StatusCode, Json<PiketDto>), AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("INSERT INTO piket_jadwal (tanggal, petugas_json) VALUES (?, ?)")
-        .bind(req.tanggal)
-        .bind(serde_json::to_string(&req.petugas).unwrap())
-        .execute(&state.pool)
-        .await?;
-
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM piket_jadwal WHERE id = ?")
+    let id = crate::exec_insert_id!(
+        &state.pool,
+        "INSERT INTO piket_jadwal (tanggal, petugas_json) VALUES (?, ?)",
+        req.tanggal,
+        serde_json::to_string(&req.petugas).unwrap(),
+    )?;
+    let row = crate::q!("SELECT * FROM piket_jadwal WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -89,7 +89,7 @@ async fn update_piket(
 ) -> Result<Json<PiketDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("UPDATE piket_jadwal SET tanggal = ?, petugas_json = ? WHERE id = ?")
+    let res = crate::q!("UPDATE piket_jadwal SET tanggal = ?, petugas_json = ? WHERE id = ?")
         .bind(req.tanggal)
         .bind(serde_json::to_string(&req.petugas).unwrap())
         .bind(id)
@@ -100,7 +100,7 @@ async fn update_piket(
         return Err(AppError::not_found("Paket tidak ditemukan"));
     }
 
-    let row = sqlx::query("SELECT * FROM piket_jadwal WHERE id = ?")
+    let row = crate::q!("SELECT * FROM piket_jadwal WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -115,7 +115,7 @@ async fn delete_piket(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("DELETE FROM piket_jadwal WHERE id = ?")
+    let res = crate::q!("DELETE FROM piket_jadwal WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;

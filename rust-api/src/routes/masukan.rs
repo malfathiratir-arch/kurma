@@ -9,7 +9,7 @@ use serde::Deserialize;
 use serde_json::json;
 use sqlx::Row;
 
-use crate::{auth::AuthUser, error::AppError, models::MasukanDto, AppState};
+use crate::{auth::AuthUser, db::DbRow, error::AppError, models::MasukanDto, AppState};
 
 #[derive(Deserialize)]
 struct CreateMasukanReq {
@@ -32,7 +32,7 @@ pub fn router() -> Router<AppState> {
         .route("/:id", delete(delete_masukan))
 }
 
-fn row_to_masukan(r: &sqlx::mysql::MySqlRow) -> MasukanDto {
+fn row_to_masukan(r: &DbRow) -> MasukanDto {
     MasukanDto {
         id: r.get("id"),
         nama: r.get("nama"),
@@ -60,18 +60,15 @@ async fn create_masukan(
     }
 
     let today = Utc::now().date_naive();
-    let res = sqlx::query(
+    let id = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO masukan (nama, rombel, masukan, tanggal, is_visible) VALUES (?, ?, ?, ?, TRUE)",
-    )
-    .bind(req.nama.trim())
-    .bind(req.rombel.trim())
-    .bind(req.masukan.trim())
-    .bind(today)
-    .execute(&state.pool)
-    .await?;
-
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM masukan WHERE id = ?")
+        req.nama.trim(),
+        req.rombel.trim(),
+        req.masukan.trim(),
+        today,
+    )?;
+    let row = crate::q!("SELECT * FROM masukan WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -86,7 +83,7 @@ async fn toggle_visible(
 ) -> Result<Json<MasukanDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("UPDATE masukan SET is_visible = NOT is_visible WHERE id = ?")
+    let res = crate::q!("UPDATE masukan SET is_visible = NOT is_visible WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;
@@ -94,7 +91,7 @@ async fn toggle_visible(
         return Err(AppError::not_found("Masukan tidak ditemukan"));
     }
 
-    let row = sqlx::query("SELECT * FROM masukan WHERE id = ?")
+    let row = crate::q!("SELECT * FROM masukan WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -109,7 +106,7 @@ async fn delete_masukan(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("DELETE FROM masukan WHERE id = ?")
+    let res = crate::q!("DELETE FROM masukan WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;
@@ -136,7 +133,7 @@ async fn update_setting(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin"])?;
 
-    sqlx::query("UPDATE dashboard_settings SET show_masukan = ? WHERE id = 1")
+    crate::q!("UPDATE dashboard_settings SET show_masukan = ? WHERE id = 1")
         .bind(req.show_masukan)
         .execute(&state.pool)
         .await?;

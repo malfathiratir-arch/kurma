@@ -11,6 +11,7 @@ use sqlx::Row;
 
 use crate::{
     auth::AuthUser,
+    db::{DbPool, DbRow},
     error::AppError,
     models::{
         null_as_default, parse_json_col, JadwalItem, KomentarDto, PembagianRuangItem, PengajianDto,
@@ -72,10 +73,10 @@ pub fn router() -> Router<AppState> {
 }
 
 async fn fetch_komentar_for(
-    pool: &sqlx::MySqlPool,
+    pool: &DbPool,
     pengajian_id: i64,
 ) -> Result<Vec<KomentarDto>, AppError> {
-    let rows = sqlx::query(
+    let rows = crate::q!(
         "SELECT id, pengajian_id, user_id, nama, kelas, isi, created_at
          FROM pengajian_komentar WHERE pengajian_id = ? ORDER BY created_at ASC",
     )
@@ -97,7 +98,7 @@ async fn fetch_komentar_for(
         .collect())
 }
 
-fn row_to_pengajian(r: &sqlx::mysql::MySqlRow, komentar: Vec<KomentarDto>) -> PengajianDto {
+fn row_to_pengajian(r: &DbRow, komentar: Vec<KomentarDto>) -> PengajianDto {
     PengajianDto {
         id: r.get("id"),
         tanggal: r.get("tanggal"),
@@ -136,7 +137,7 @@ async fn get_pengajian(
     Path(id): Path<i64>,
     State(state): State<AppState>,
 ) -> Result<Json<PengajianDto>, AppError> {
-    let row = sqlx::query("SELECT * FROM pengajian WHERE id = ?")
+    let row = crate::q!("SELECT * FROM pengajian WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -157,27 +158,24 @@ async fn create_pengajian(
         return Err(AppError::bad_request("Tema pengajian wajib diisi"));
     }
 
-    let res = sqlx::query(
+    let id = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO pengajian (tanggal, tema, lokasi, status, daftar_kelas_json, jadwal_json, panitia_json, petugas_json, pendamping_json, pembimbing_json, pembagian_ruang_json, foto_json, catatan)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?)",
-    )
-    .bind(req.tanggal)
-    .bind(req.tema.trim())
-    .bind(req.lokasi.trim())
-    .bind(&req.status)
-    .bind(serde_json::to_string(&req.daftar_kelas).unwrap())
-    .bind(serde_json::to_string(&req.jadwal).unwrap())
-    .bind(serde_json::to_string(&req.panitia).unwrap())
-    .bind(serde_json::to_string(&req.petugas).unwrap())
-    .bind(serde_json::to_string(&req.pendamping).unwrap())
-    .bind(serde_json::to_string(&req.pembimbing).unwrap())
-    .bind(serde_json::to_string(&req.pembagian_ruang).unwrap())
-    .bind(req.catatan.as_deref())
-    .execute(&state.pool)
-    .await?;
-
-    let id = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM pengajian WHERE id = ?")
+        req.tanggal,
+        req.tema.trim(),
+        req.lokasi.trim(),
+        &req.status,
+        serde_json::to_string(&req.daftar_kelas).unwrap(),
+        serde_json::to_string(&req.jadwal).unwrap(),
+        serde_json::to_string(&req.panitia).unwrap(),
+        serde_json::to_string(&req.petugas).unwrap(),
+        serde_json::to_string(&req.pendamping).unwrap(),
+        serde_json::to_string(&req.pembimbing).unwrap(),
+        serde_json::to_string(&req.pembagian_ruang).unwrap(),
+        req.catatan.as_deref(),
+    )?;
+    let row = crate::q!("SELECT * FROM pengajian WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -193,7 +191,7 @@ async fn update_pengajian(
 ) -> Result<Json<PengajianDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let cur = sqlx::query("SELECT pendamping_json, pembimbing_json FROM pengajian WHERE id = ?")
+    let cur = crate::q!("SELECT pendamping_json, pembimbing_json FROM pengajian WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -208,7 +206,7 @@ async fn update_pengajian(
         )
     };
 
-    sqlx::query(
+    crate::q!(
         "UPDATE pengajian SET tanggal = ?, tema = ?, lokasi = ?, status = ?, daftar_kelas_json = ?, jadwal_json = ?, panitia_json = ?, petugas_json = ?, pendamping_json = ?, pembimbing_json = ?, pembagian_ruang_json = ?, catatan = ? WHERE id = ?",
     )
     .bind(req.tanggal)
@@ -227,7 +225,7 @@ async fn update_pengajian(
     .execute(&state.pool)
     .await?;
 
-    let row = sqlx::query("SELECT * FROM pengajian WHERE id = ?")
+    let row = crate::q!("SELECT * FROM pengajian WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -243,7 +241,7 @@ async fn delete_pengajian(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let res = sqlx::query("DELETE FROM pengajian WHERE id = ?")
+    let res = crate::q!("DELETE FROM pengajian WHERE id = ?")
         .bind(id)
         .execute(&state.pool)
         .await?;
@@ -263,7 +261,7 @@ async fn upload_foto(
 ) -> Result<Json<PengajianDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let row = sqlx::query("SELECT * FROM pengajian WHERE id = ?")
+    let row = crate::q!("SELECT * FROM pengajian WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -294,13 +292,13 @@ async fn upload_foto(
         return Err(AppError::bad_request("Tidak ada file gambar valid yang diterima server"));
     }
 
-    sqlx::query("UPDATE pengajian SET foto_json = ? WHERE id = ?")
+    crate::q!("UPDATE pengajian SET foto_json = ? WHERE id = ?")
         .bind(serde_json::to_string(&fotos).unwrap())
         .bind(id)
         .execute(&state.pool)
         .await?;
 
-    let updated = sqlx::query("SELECT * FROM pengajian WHERE id = ?")
+    let updated = crate::q!("SELECT * FROM pengajian WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -317,7 +315,7 @@ async fn delete_foto(
 ) -> Result<Json<PengajianDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    let row = sqlx::query("SELECT * FROM pengajian WHERE id = ?")
+    let row = crate::q!("SELECT * FROM pengajian WHERE id = ?")
         .bind(id)
         .fetch_optional(&state.pool)
         .await?
@@ -326,7 +324,7 @@ async fn delete_foto(
     let mut fotos: Vec<String> = parse_json_col(&row, "foto_json");
     fotos.retain(|u| u != &req.url);
 
-    sqlx::query("UPDATE pengajian SET foto_json = ? WHERE id = ?")
+    crate::q!("UPDATE pengajian SET foto_json = ? WHERE id = ?")
         .bind(serde_json::to_string(&fotos).unwrap())
         .bind(id)
         .execute(&state.pool)
@@ -334,7 +332,7 @@ async fn delete_foto(
 
     delete_upload_by_url(&state.config.upload_dir, &req.url).await;
 
-    let updated = sqlx::query("SELECT * FROM pengajian WHERE id = ?")
+    let updated = crate::q!("SELECT * FROM pengajian WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -356,7 +354,7 @@ async fn add_komentar(
         return Err(AppError::bad_request("Komentar tidak boleh kosong"));
     }
 
-    let exists: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM pengajian WHERE id = ?")
+    let exists: i64 = crate::q_scalar!(i64, "SELECT COUNT(*) FROM pengajian WHERE id = ?")
         .bind(id)
         .fetch_one(&state.pool)
         .await?;
@@ -364,19 +362,16 @@ async fn add_komentar(
         return Err(AppError::not_found("Pengajian tidak ditemukan"));
     }
 
-    let res = sqlx::query(
+    let kid = crate::exec_insert_id!(
+        &state.pool,
         "INSERT INTO pengajian_komentar (pengajian_id, user_id, nama, kelas, isi) VALUES (?, ?, ?, ?, ?)",
-    )
-    .bind(id)
-    .bind(auth.id)
-    .bind(&auth.nama)
-    .bind(&auth.kelas)
-    .bind(isi)
-    .execute(&state.pool)
-    .await?;
-
-    let kid = res.last_insert_id() as i64;
-    let row = sqlx::query("SELECT * FROM pengajian_komentar WHERE id = ?")
+        id,
+        auth.id,
+        &auth.nama,
+        &auth.kelas,
+        isi,
+    )?;
+    let row = crate::q!("SELECT * FROM pengajian_komentar WHERE id = ?")
         .bind(kid)
         .fetch_one(&state.pool)
         .await?;
@@ -401,7 +396,7 @@ async fn delete_komentar(
 ) -> Result<Json<serde_json::Value>, AppError> {
     auth.require_roles(&["admin"])?;
 
-    let res = sqlx::query("DELETE FROM pengajian_komentar WHERE id = ? AND pengajian_id = ?")
+    let res = crate::q!("DELETE FROM pengajian_komentar WHERE id = ? AND pengajian_id = ?")
         .bind(komentar_id)
         .bind(pengajian_id)
         .execute(&state.pool)

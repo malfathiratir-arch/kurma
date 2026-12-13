@@ -9,6 +9,7 @@ use sqlx::Row;
 
 use crate::{
     auth::AuthUser,
+    db::DbPool,
     error::AppError,
     models::{DashboardDto, DashboardFotoDto, KontakInfo},
     routes::upload_helper::{delete_upload_by_url, save_image_bytes},
@@ -46,7 +47,7 @@ pub fn router() -> Router<AppState> {
         .route("/:jenis", post(upload_foto))
 }
 
-async fn load_dashboard(pool: &sqlx::MySqlPool) -> Result<DashboardDto, AppError> {
+async fn load_dashboard(pool: &DbPool) -> Result<DashboardDto, AppError> {
     let row = sqlx::query(
         "SELECT nama_organisasi, motto, deskripsi, kontak_email, kontak_telepon, kontak_whatsapp, kontak_instagram, kontak_alamat, register_terbuka, show_masukan
          FROM dashboard_settings WHERE id = 1",
@@ -117,7 +118,7 @@ async fn update_dashboard(
     let deskripsi = req.deskripsi.unwrap_or(cur.deskripsi);
     let kontak = req.kontak_info.unwrap_or(cur.kontak_info);
 
-    sqlx::query(
+    crate::q!(
         "UPDATE dashboard_settings
          SET nama_organisasi = ?, motto = ?, deskripsi = ?,
              kontak_email = ?, kontak_telepon = ?, kontak_whatsapp = ?, kontak_instagram = ?, kontak_alamat = ?
@@ -218,7 +219,7 @@ async fn upload_foto(
 
     let url = saved_url.ok_or_else(|| AppError::bad_request("Tidak ada file yang diupload"))?;
 
-    sqlx::query(
+    crate::q!(
         "INSERT INTO dashboard_fotos (kategori, url, public_id, title, description) VALUES (?, ?, ?, ?, ?)",
     )
     .bind(kategori)
@@ -240,19 +241,19 @@ async fn delete_foto(
     auth.require_roles(&["admin", "panitia"])?;
 
     if let Some(id) = req.id {
-        let row = sqlx::query("SELECT url FROM dashboard_fotos WHERE id = ?")
+        let row = crate::q!("SELECT url FROM dashboard_fotos WHERE id = ?")
             .bind(id)
             .fetch_optional(&state.pool)
             .await?
             .ok_or_else(|| AppError::not_found("Foto tidak ditemukan"))?;
         let url: String = row.get("url");
-        sqlx::query("DELETE FROM dashboard_fotos WHERE id = ?")
+        crate::q!("DELETE FROM dashboard_fotos WHERE id = ?")
             .bind(id)
             .execute(&state.pool)
             .await?;
         delete_upload_by_url(&state.config.upload_dir, &url).await;
     } else if let Some(url) = req.url {
-        sqlx::query("DELETE FROM dashboard_fotos WHERE url = ?")
+        crate::q!("DELETE FROM dashboard_fotos WHERE url = ?")
             .bind(&url)
             .execute(&state.pool)
             .await?;
@@ -271,7 +272,7 @@ async fn patch_foto(
 ) -> Result<Json<DashboardDto>, AppError> {
     auth.require_roles(&["admin", "panitia"])?;
 
-    sqlx::query(
+    crate::q!(
         "UPDATE dashboard_fotos SET title = COALESCE(?, title), description = COALESCE(?, description) WHERE id = ?",
     )
     .bind(req.title)

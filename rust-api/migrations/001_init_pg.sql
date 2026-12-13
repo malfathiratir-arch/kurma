@@ -1,0 +1,166 @@
+CREATE TABLE IF NOT EXISTS users (
+    id BIGSERIAL PRIMARY KEY,
+    username VARCHAR(60) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    nama VARCHAR(120) NOT NULL,
+    role VARCHAR(30) NOT NULL DEFAULT 'ketua_kelas',
+    kelas VARCHAR(60) NULL,
+    aktif BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS dashboard_settings (
+    id INT PRIMARY KEY,
+    nama_organisasi VARCHAR(160) NOT NULL DEFAULT 'Organisasi Kurma',
+    motto VARCHAR(255) NOT NULL DEFAULT 'Bersama Meraih Ridho Allah',
+    deskripsi TEXT NOT NULL,
+    kontak_email VARCHAR(160) NOT NULL DEFAULT '',
+    kontak_telepon VARCHAR(60) NOT NULL DEFAULT '',
+    kontak_whatsapp VARCHAR(60) NOT NULL DEFAULT '',
+    kontak_instagram VARCHAR(100) NOT NULL DEFAULT '',
+    kontak_alamat VARCHAR(255) NOT NULL DEFAULT '',
+    register_terbuka BOOLEAN NOT NULL DEFAULT FALSE,
+    show_masukan BOOLEAN NOT NULL DEFAULT TRUE,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS dashboard_fotos (
+    id BIGSERIAL PRIMARY KEY,
+    kategori VARCHAR(40) NOT NULL,
+    url VARCHAR(500) NOT NULL,
+    public_id VARCHAR(255) NOT NULL DEFAULT '',
+    title VARCHAR(200) NOT NULL DEFAULT '',
+    description TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pengajian (
+    id BIGSERIAL PRIMARY KEY,
+    tanggal DATE NOT NULL,
+    tema VARCHAR(255) NOT NULL,
+    lokasi VARCHAR(200) NOT NULL DEFAULT 'Aula Utama',
+    status VARCHAR(30) NOT NULL DEFAULT 'upcoming',
+    daftar_kelas_json TEXT NOT NULL,
+    jadwal_json TEXT NOT NULL,
+    panitia_json TEXT NOT NULL,
+    petugas_json TEXT NOT NULL,
+    pendamping_json TEXT NOT NULL,
+    pembimbing_json TEXT NOT NULL,
+    pembagian_ruang_json TEXT NOT NULL,
+    foto_json TEXT NOT NULL,
+    catatan TEXT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pengajian_komentar (
+    id BIGSERIAL PRIMARY KEY,
+    pengajian_id BIGINT NOT NULL REFERENCES pengajian(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    nama VARCHAR(120) NOT NULL,
+    kelas VARCHAR(60) NULL,
+    isi TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS gelar_terpal (
+    id BIGSERIAL PRIMARY KEY,
+    pengajian_id BIGINT NOT NULL REFERENCES pengajian(id) ON DELETE CASCADE,
+    tanggal DATE NOT NULL,
+    tema VARCHAR(255) NOT NULL,
+    tanggal_hari VARCHAR(100) NULL,
+    kelas VARCHAR(80) NOT NULL,
+    lokasi VARCHAR(200) NOT NULL,
+    pendamping_json TEXT NOT NULL,
+    pembimbing_json TEXT NOT NULL,
+    panitia_json TEXT NOT NULL,
+    petugas_json TEXT NOT NULL,
+    foto_json TEXT NOT NULL,
+    catatan TEXT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'upcoming',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS absensi_siswa (
+    id BIGSERIAL PRIMARY KEY,
+    nama VARCHAR(160) NOT NULL,
+    kelas VARCHAR(20) NOT NULL,
+    rombel VARCHAR(80) NOT NULL,
+    rayon VARCHAR(80) NOT NULL,
+    gender VARCHAR(10) NOT NULL DEFAULT 'L',
+    h1 BOOLEAN NOT NULL DEFAULT FALSE,
+    h2 BOOLEAN NOT NULL DEFAULT FALSE,
+    h3 BOOLEAN NOT NULL DEFAULT FALSE,
+    h4 BOOLEAN NOT NULL DEFAULT FALSE,
+    h5 BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_absensi_kelas_rombel ON absensi_siswa (kelas, rombel);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+    setting_key VARCHAR(100) PRIMARY KEY,
+    setting_value_json TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS piket_jadwal (
+    id BIGSERIAL PRIMARY KEY,
+    tanggal DATE NOT NULL,
+    petugas_json TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sumbangan (
+    id BIGSERIAL PRIMARY KEY,
+    nama VARCHAR(160) NOT NULL,
+    nominal BIGINT NOT NULL,
+    tipe VARCHAR(30) NOT NULL DEFAULT 'Infaq',
+    tanggal DATE NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS uang_makan (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NULL REFERENCES users(id) ON DELETE SET NULL,
+    nama TEXT NOT NULL,
+    nominal BIGINT NOT NULL,
+    kelas VARCHAR(80) NOT NULL,
+    admin_input VARCHAR(120) NULL,
+    tanggal DATE NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pengurus (
+    id BIGSERIAL PRIMARY KEY,
+    nama VARCHAR(160) NOT NULL,
+    jabatan VARCHAR(120) NOT NULL,
+    divisi VARCHAR(40) NOT NULL DEFAULT 'anggota',
+    kelas VARCHAR(60) NULL,
+    foto VARCHAR(500) NOT NULL DEFAULT '',
+    urutan INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS masukan (
+    id BIGSERIAL PRIMARY KEY,
+    nama VARCHAR(160) NOT NULL,
+    rombel VARCHAR(80) NOT NULL,
+    masukan TEXT NOT NULL,
+    tanggal DATE NOT NULL,
+    is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS dakwah_posts (
+    id BIGSERIAL PRIMARY KEY,
+    judul VARCHAR(255) NOT NULL,
+    pemateri VARCHAR(120) NOT NULL DEFAULT '',
+    deskripsi TEXT NOT NULL,
+    youtube_id VARCHAR(60) NULL,
+    tanggal DATE NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
