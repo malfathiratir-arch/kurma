@@ -19,6 +19,7 @@ Route::get('/organisasi', [GuestController::class, 'organisasi'])->name('guest.o
 Route::get('/aplikasi', [GuestController::class, 'aplikasi'])->name('guest.aplikasi');
 Route::get('/api/app-version', [GuestController::class, 'appVersion'])->name('guest.app_version');
 Route::get('/download/kurma-app.apk', [GuestController::class, 'downloadApk'])->name('guest.download_apk');
+Route::get('/sitemap.xml', [GuestController::class, 'sitemap'])->name('guest.sitemap');
 
 // Unified uploaded file proxy to Rust Axum
 Route::get('/uploads/{filename}', [BffProxyController::class, 'streamUpload'])

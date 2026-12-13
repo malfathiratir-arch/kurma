@@ -39,4 +39,8 @@ return [
         'url' => env('RUST_API_URL', 'http://127.0.0.1:8080'),
     ],
 
+    'google' => [
+        'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
+    ],
+
 ];

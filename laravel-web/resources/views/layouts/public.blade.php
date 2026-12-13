@@ -11,6 +11,28 @@
         default => '/login',
     };
     $layananActive = request()->is('galeri', 'uang-sumbangan', 'dakwah', 'piket', 'absen', 'aplikasi');
+    $seoDesc = trim($__env->yieldContent('meta_description', $dash['deskripsi'] ?? ($orgName . ' SMK Wikrama Bogor — Jadwal pengajian malam, denah ruangan 2D & 3D, struktur pengurus, absensi, gelar terpal, kas infaq, mushaf Al-Quran 30 juz, serta aplikasi Android resmi.')));
+    $seoTitle = trim($__env->yieldContent('title', $orgName . ' — Portal Kegiatan'));
+    $canonicalUrl = url()->current();
+    $ogImage = url('/media/makkah-hero.jpg');
+    $schemaOrg = [
+        '@context' => 'https://schema.org',
+        '@graph' => [
+            [
+                '@type' => 'Organization',
+                'name' => $orgName . ' — SMK Wikrama Bogor',
+                'url' => url('/'),
+                'logo' => url('/media/logo-kurma.png'),
+                'description' => $seoDesc,
+            ],
+            [
+                '@type' => 'WebSite',
+                'name' => $orgName,
+                'url' => url('/'),
+                'inLanguage' => 'id-ID',
+            ],
+        ],
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="id" class="dark">
@@ -18,7 +40,27 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', $orgName . ' — Portal Kegiatan')</title>
+    <title>{{ $seoTitle }}</title>
+    <meta name="description" content="{{ $seoDesc }}">
+    <meta name="keywords" content="Organisasi Kurma, Kurma Sistem, Kurma SMK Wikrama Bogor, Pengajian Malam Wikrama, Masjid Al-Ikram, Jadwal Pengajian, Aplikasi Kurma Android">
+    <meta name="author" content="{{ $orgName }}">
+    <meta name="robots" content="index, follow">
+    @if(config('services.google.site_verification'))
+        <meta name="google-site-verification" content="{{ config('services.google.site_verification') }}">
+    @endif
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:site_name" content="{{ $orgName }}">
+    <meta property="og:title" content="{{ $seoTitle }}">
+    <meta property="og:description" content="{{ $seoDesc }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $seoTitle }}">
+    <meta name="twitter:description" content="{{ $seoDesc }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+    <script type="application/ld+json">{!! json_encode($schemaOrg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     <link rel="icon" type="image/png" href="/media/logo-kurma.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

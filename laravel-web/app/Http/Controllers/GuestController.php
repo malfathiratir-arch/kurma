@@ -152,6 +152,41 @@ class GuestController extends Controller
         ]);
     }
 
+    public function sitemap()
+    {
+        $lastmod = date('Y-m-d');
+        $pages = [
+            ['loc' => url('/'), 'freq' => 'daily', 'priority' => '1.0'],
+            ['loc' => url('/pengajian'), 'freq' => 'daily', 'priority' => '0.9'],
+            ['loc' => url('/aplikasi'), 'freq' => 'weekly', 'priority' => '0.9'],
+            ['loc' => url('/organisasi'), 'freq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => url('/terpal'), 'freq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => url('/dakwah'), 'freq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => url('/piket'), 'freq' => 'weekly', 'priority' => '0.8'],
+            ['loc' => url('/absen'), 'freq' => 'daily', 'priority' => '0.7'],
+            ['loc' => url('/uang-sumbangan'), 'freq' => 'weekly', 'priority' => '0.7'],
+            ['loc' => url('/galeri'), 'freq' => 'weekly', 'priority' => '0.7'],
+        ];
+
+        $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+        $xml .= "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n";
+        foreach ($pages as $p) {
+            $loc = htmlspecialchars($p['loc'], ENT_XML1, 'UTF-8');
+            $xml .= "  <url>\n";
+            $xml .= "    <loc>{$loc}</loc>\n";
+            $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+            $xml .= "    <changefreq>{$p['freq']}</changefreq>\n";
+            $xml .= "    <priority>{$p['priority']}</priority>\n";
+            $xml .= "  </url>\n";
+        }
+        $xml .= "</urlset>\n";
+
+        return response($xml, 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=3600',
+        ]);
+    }
+
     private function readAppMeta(): array
     {
         $apkPath = public_path('downloads/kurma-sistem.apk');

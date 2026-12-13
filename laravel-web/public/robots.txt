@@ -1,2 +1,10 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /panitia
+Disallow: /ketua
+Disallow: /bff
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://kurma-sistem.onrender.com/sitemap.xml
