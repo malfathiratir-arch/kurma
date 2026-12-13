@@ -1,0 +1,43 @@
+services:
+  mariadb:
+    image: mariadb:11.8
+    container_name: kurma-modern-db
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: kurma_modern
+      MARIADB_USER: kurma_user
+      MARIADB_PASSWORD: kurma_secret_password
+      MARIADB_ROOT_PASSWORD: kurma_root_password
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - kurma_modern_mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  rust-api:
+    build:
+      context: ./rust-api
+      dockerfile: Dockerfile
+    container_name: kurma-modern-rust-api
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      RUST_LOG: info
+      PORT: "8080"
+      DATABASE_URL: mysql://kurma_user:kurma_secret_password@mariadb:3306/kurma_modern
+      JWT_SECRET: kurma_modern_rust_jwt_secret_2026_change_in_prod
+      UPLOAD_DIR: /app/uploads
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - kurma_modern_uploads:/app/uploads
+
+volumes:
+  kurma_modern_mariadb:
+  kurma_modern_uploads:

@@ -1,0 +1,169 @@
+CREATE TABLE IF NOT EXISTS users (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(60) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    nama VARCHAR(120) NOT NULL,
+    role ENUM('admin', 'panitia', 'ketua_kelas') NOT NULL DEFAULT 'ketua_kelas',
+    kelas VARCHAR(60) NULL,
+    aktif BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS dashboard_settings (
+    id INT PRIMARY KEY,
+    nama_organisasi VARCHAR(160) NOT NULL DEFAULT 'Organisasi Kurma',
+    motto VARCHAR(255) NOT NULL DEFAULT 'Bersama Meraih Ridho Allah',
+    deskripsi TEXT NOT NULL,
+    kontak_email VARCHAR(160) NOT NULL DEFAULT '',
+    kontak_telepon VARCHAR(60) NOT NULL DEFAULT '',
+    kontak_whatsapp VARCHAR(60) NOT NULL DEFAULT '',
+    kontak_instagram VARCHAR(100) NOT NULL DEFAULT '',
+    kontak_alamat VARCHAR(255) NOT NULL DEFAULT '',
+    register_terbuka BOOLEAN NOT NULL DEFAULT FALSE,
+    show_masukan BOOLEAN NOT NULL DEFAULT TRUE,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS dashboard_fotos (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    kategori ENUM('banner', 'galeri', 'aktivitas') NOT NULL,
+    url VARCHAR(500) NOT NULL,
+    public_id VARCHAR(255) NOT NULL DEFAULT '',
+    title VARCHAR(200) NOT NULL DEFAULT '',
+    description TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pengajian (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    tanggal DATE NOT NULL,
+    tema VARCHAR(255) NOT NULL,
+    lokasi VARCHAR(200) NOT NULL DEFAULT 'Aula Utama',
+    status ENUM('upcoming', 'ongoing', 'selesai') NOT NULL DEFAULT 'upcoming',
+    daftar_kelas_json JSON NOT NULL,
+    jadwal_json JSON NOT NULL,
+    panitia_json JSON NOT NULL,
+    petugas_json JSON NOT NULL,
+    pendamping_json JSON NOT NULL,
+    pembimbing_json JSON NOT NULL,
+    pembagian_ruang_json JSON NOT NULL,
+    foto_json JSON NOT NULL,
+    catatan TEXT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pengajian_komentar (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pengajian_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    nama VARCHAR(120) NOT NULL,
+    kelas VARCHAR(60) NULL,
+    isi TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_komentar_pengajian FOREIGN KEY (pengajian_id) REFERENCES pengajian(id) ON DELETE CASCADE,
+    CONSTRAINT fk_komentar_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS gelar_terpal (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    pengajian_id BIGINT NOT NULL,
+    tanggal DATE NOT NULL,
+    tema VARCHAR(255) NOT NULL,
+    tanggal_hari VARCHAR(100) NULL,
+    kelas VARCHAR(80) NOT NULL,
+    lokasi VARCHAR(200) NOT NULL,
+    pendamping_json JSON NOT NULL,
+    pembimbing_json JSON NOT NULL,
+    panitia_json JSON NOT NULL,
+    petugas_json JSON NOT NULL,
+    foto_json JSON NOT NULL,
+    catatan TEXT NULL,
+    status ENUM('upcoming', 'ongoing', 'selesai') NOT NULL DEFAULT 'upcoming',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_terpal_pengajian FOREIGN KEY (pengajian_id) REFERENCES pengajian(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS absensi_siswa (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR(160) NOT NULL,
+    kelas VARCHAR(20) NOT NULL,
+    rombel VARCHAR(80) NOT NULL,
+    rayon VARCHAR(80) NOT NULL,
+    gender ENUM('L', 'P') NOT NULL DEFAULT 'L',
+    h1 BOOLEAN NOT NULL DEFAULT FALSE,
+    h2 BOOLEAN NOT NULL DEFAULT FALSE,
+    h3 BOOLEAN NOT NULL DEFAULT FALSE,
+    h4 BOOLEAN NOT NULL DEFAULT FALSE,
+    h5 BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_absensi_kelas_rombel (kelas, rombel)
+);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+    setting_key VARCHAR(100) PRIMARY KEY,
+    setting_value_json JSON NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS piket_jadwal (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    tanggal DATE NOT NULL,
+    petugas_json JSON NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sumbangan (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR(160) NOT NULL,
+    nominal BIGINT NOT NULL,
+    tipe ENUM('Takziah', 'Infaq', 'Acara') NOT NULL DEFAULT 'Infaq',
+    tanggal DATE NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS uang_makan (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NULL,
+    nama TEXT NOT NULL,
+    nominal BIGINT NOT NULL,
+    kelas VARCHAR(80) NOT NULL,
+    admin_input VARCHAR(120) NULL,
+    tanggal DATE NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_uang_makan_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS pengurus (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR(160) NOT NULL,
+    jabatan VARCHAR(120) NOT NULL,
+    divisi VARCHAR(40) NOT NULL DEFAULT 'anggota',
+    kelas VARCHAR(60) NULL,
+    foto VARCHAR(500) NOT NULL DEFAULT '',
+    urutan INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS masukan (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR(160) NOT NULL,
+    rombel VARCHAR(80) NOT NULL,
+    masukan TEXT NOT NULL,
+    tanggal DATE NOT NULL,
+    is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS dakwah_posts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    judul VARCHAR(255) NOT NULL,
+    pemateri VARCHAR(120) NOT NULL DEFAULT '',
+    deskripsi TEXT NOT NULL,
+    youtube_id VARCHAR(60) NULL,
+    tanggal DATE NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
