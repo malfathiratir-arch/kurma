@@ -161,14 +161,14 @@ class GuestController extends Controller
         $sha256 = $exists ? strtoupper((string) hash_file('sha256', $apkPath)) : null;
 
         $defaults = [
-            'version' => '1.1.0',
-            'buildNumber' => 2,
+            'version' => '2.0.0',
+            'buildNumber' => 3,
             'minBuildNumber' => 1,
             'releasedAt' => $exists ? date('Y-m-d', filemtime($apkPath)) : date('Y-m-d'),
             'changelog' => [
-                'Default server otomatis mengarah ke Cloud Render agar login admin langsung berjalan dari jaringan mana saja.',
-                'Timeout login & sinkronisasi diperpanjang menjadi 60 detik untuk menangani server Render Free yang baru bangun.',
-                'Fitur Cek Pembaruan & Unduh/Pasang APK langsung dari dalam aplikasi (tab Akun) dengan progress bar real-time.',
+                'Tampilan dan fitur aplikasi kini 100% setara dengan website: Hero Haramain, Murottal, Mushaf Al-Quran 30 Juz, Struktur 6 Tingkat, Galeri Lightbox, dan Panel Kerja Admin lengkap.',
+                'Jadwal Sholat Kemenag + Adzan Otomatis (suara Adzan Makkah offline via AlarmManager meskipun layar mati).',
+                'Kompas Arah Kiblat real-time dengan sensor magnetik HP, deteksi GPS, dan perhitungan jarak ke Ka\'bah.',
             ],
         ];
 

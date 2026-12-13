@@ -1,13 +1,13 @@
 {
     "changelog":  [
-                      "Default server langsung mengarah ke Cloud Render (https://kurma-sistem-api.onrender.com) sehingga login admin dari HP langsung berfungsi.",
-                      "Timeout login diperpanjang 60 detik dengan indikator bangunkan server Render Free \u0026 pencegahan auto-kapitalisasi username.",
-                      "Fitur Cek Pembaruan \u0026 Unduh/Pasang APK langsung dari tab Akun dilengkapi progress bar real-time."
+                      "Aplikasi kini menyamai fitur \u0026 tampilan website penuh: Hero Haramain, Murottal, Mushaf Al-Quran 30 Juz, Struktur 6 Tingkat, Galeri Lightbox, serta Panel Kerja Admin (Kelola Pengguna, Absensi, Pengajian, Pengaturan Web, Kas \u0026 Dakwah).",
+                      "Jadwal Sholat Kemenag RI berbasis GPS/Kota lengkap dengan alarm Adzan otomatis (suara Adzan Makkah offline meskipun layar mati).",
+                      "Kompas Arah Kiblat real-time dengan sensor magnetik HP, getaran sejajar Ka\u0027bah, dan perhitungan jarak ke Makkah."
                   ],
-    "version":  "1.1.0",
+    "version":  "2.0.0",
     "minBuildNumber":  1,
     "releasedAt":  "2026-12-13",
-    "sha256":  "DC29E9CAD9D531039B884397C4129A44CEAF676A910614C0B4C9A0AD4021F60D",
-    "sizeBytes":  52846082,
-    "buildNumber":  2
+    "sha256":  "18A02DA27A404B0075DFFD83ACC7E75C7B1ED6742E9E3B52142C02375B4A3E09",
+    "sizeBytes":  57545382,
+    "buildNumber":  3
 }

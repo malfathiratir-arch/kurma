@@ -54,8 +54,8 @@ class UpdateCheckResult {
 
 class AppUpdater {
   static const _channel = MethodChannel('com.wikrama.kurma/app_updater');
-  static const fallbackVersion = '1.1.0';
-  static const fallbackBuild = 2;
+  static const fallbackVersion = '2.0.0';
+  static const fallbackBuild = 3;
 
   static Future<LocalVersionInfo> getLocalVersion() async {
     try {

@@ -80,20 +80,20 @@
 
                 <div class="grid sm:grid-cols-2 gap-3.5">
                     <div class="surface-muted p-4 space-y-1.5">
-                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="map" class="w-3.5 h-3.5"></i> Cek Ruangan 2D &amp; 3D</p>
-                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Cari kelas atau nama ustadz pemateri beserta 3+ pendamping ruangan lengkap dengan tampilan 3D putar sentuh.</p>
+                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> Jadwal Sholat &amp; Adzan Otomatis</p>
+                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Perhitungan akurat standar Kemenag RI berbasis GPS &amp; pemutar audio Adzan otomatis saat masuk waktu sholat.</p>
                     </div>
                     <div class="surface-muted p-4 space-y-1.5">
-                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Acak Ruang &amp; Login Cloud</p>
-                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Admin &amp; panitia dapat langsung login ke server Render dari jaringan mana saja untuk mengacak ruangan dan memperbarui data.</p>
+                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="compass" class="w-3.5 h-3.5"></i> Kompas Kiblat Real-Time</p>
+                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Jarum kiblat interaktif menggunakan sensor magnetik HP, getar halus saat sejajar Ka'bah, dan hitung jarak akurat.</p>
+                    </div>
+                    <div class="surface-muted p-4 space-y-1.5">
+                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="book-open-text" class="w-3.5 h-3.5"></i> Setara Website Penuh + Panel Admin</p>
+                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Lengkap dengan Mushaf Al-Quran 30 Juz, Murottal, Denah 2D/3D, Struktur 6 Tingkat, Galeri, serta kelola user, absensi, &amp; pengajian.</p>
                     </div>
                     <div class="surface-muted p-4 space-y-1.5">
                         <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Cek &amp; Pasang Pembaruan di App</p>
-                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Tersedia fitur Pembaruan Aplikasi di tab Akun untuk mengunduh dan memasang versi APK terbaru langsung tanpa cari link manual.</p>
-                    </div>
-                    <div class="surface-muted p-4 space-y-1.5">
-                        <p class="text-xs font-bold text-amber-400 inline-flex items-center gap-1.5"><i data-lucide="wifi" class="w-3.5 h-3.5"></i> Siap Cloud Render &amp; Wi-Fi Lokal</p>
-                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Default otomatis terhubung ke Render Cloud dan tetap bisa dialihkan 1-ketuk ke Wi-Fi Laragon lokal di tab Akun.</p>
+                        <p class="text-xs text-[#4A382B] dark:text-zinc-300">Pembaruan APK versi baru dapat diunduh &amp; dipasang langsung dari tab Akun dengan progress bar real-time.</p>
                     </div>
                 </div>
 

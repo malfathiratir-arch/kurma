@@ -4,16 +4,27 @@ import '../core/app_theme.dart';
 import '../core/app_updater.dart';
 import '../core/kurma_api.dart';
 import '../core/prefs_store.dart';
+import '../widgets/admin_panel_sheets.dart';
 
 class AkunTab extends StatefulWidget {
   final KurmaApi api;
   final Map<String, dynamic>? user;
   final String serverUrl;
+  final Map<String, dynamic> dashboard;
+  final List<Map<String, dynamic>> pengurusList;
+  final List<Map<String, dynamic>> absensiList;
+  final List<String> absensiTanggal;
+  final List<Map<String, dynamic>> sumbanganList;
+  final List<Map<String, dynamic>> dakwahList;
+  final List<Map<String, dynamic>> terpalList;
+  final List<Map<String, dynamic>> piketList;
   final UpdateCheckResult? initialUpdateCheck;
   final Future<void> Function(String token, Map<String, dynamic> user) onSignedIn;
   final Future<void> Function() onSignedOut;
   final Future<void> Function(String newUrl) onUpdateServer;
+  final Future<void> Function() onRefresh;
   final ValueChanged<int>? onNavigateTab;
+  final ValueChanged<String>? onOpenLayananSection;
   final ValueChanged<UpdateCheckResult>? onUpdateChecked;
 
   const AkunTab({
@@ -21,11 +32,21 @@ class AkunTab extends StatefulWidget {
     required this.api,
     required this.user,
     required this.serverUrl,
+    required this.dashboard,
+    required this.pengurusList,
+    required this.absensiList,
+    required this.absensiTanggal,
+    required this.sumbanganList,
+    required this.dakwahList,
+    required this.terpalList,
+    required this.piketList,
     this.initialUpdateCheck,
     required this.onSignedIn,
     required this.onSignedOut,
     required this.onUpdateServer,
+    required this.onRefresh,
     this.onNavigateTab,
+    this.onOpenLayananSection,
     this.onUpdateChecked,
   });
 
@@ -235,7 +256,7 @@ class _AkunTabState extends State<AkunTab> {
           _downloadingApk = false;
           _awaitingUnknownSources = true;
           _updateMessage =
-              'Aktifkan izin "Izinkan dari sumber ini" pada pengaturan Android yang terbuka, lalu tekan Pasang APK yang Sudah Diunduh.';
+              'Aktifkan izin "Izinkan dari sumber ini" pada pengaturan Android, lalu tekan Pasang APK yang Sudah Diunduh.';
         });
       } else {
         setState(() {
@@ -274,6 +295,8 @@ class _AkunTabState extends State<AkunTab> {
   @override
   Widget build(BuildContext context) {
     final u = widget.user;
+    final role = (u?['role'] ?? '').toString();
+    final isAdminOrPanitia = role == 'admin' || role == 'panitia';
     final remote = _updateCheck?.remote;
     final hasUpdate = remote?.hasNewerVersion == true;
     final progressRatio =
@@ -282,8 +305,8 @@ class _AkunTabState extends State<AkunTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 110),
       children: [
-        // 1. Auth Card
-        if (u != null)
+        // 1. Auth / Active Account Card
+        if (u != null) ...[
           LiquidGlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,15 +316,9 @@ class _AkunTabState extends State<AkunTab> {
                     Container(
                       width: 48,
                       height: 48,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: KurmaColors.amberPrimary,
-                      ),
+                      decoration: const BoxDecoration(shape: BoxShape.circle, color: KurmaColors.amberPrimary),
                       child: Center(
-                        child: Text(
-                          (u['nama'] ?? 'U').toString()[0].toUpperCase(),
-                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-                        ),
+                        child: Text((u['nama'] ?? 'U').toString()[0].toUpperCase(), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -309,64 +326,145 @@ class _AkunTabState extends State<AkunTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text((u['nama'] ?? '').toString(),
-                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                          Text((u['nama'] ?? '').toString(), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                           Text(
-                            'Role: ${(u['role'] ?? '').toString().toUpperCase()}${u['kelas'] != null && u['kelas'].toString().isNotEmpty ? ' · ${u['kelas']}' : ''}',
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: KurmaColors.goldKiswah,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            'Role: ${role.toUpperCase()}${u['kelas'] != null && u['kelas'].toString().isNotEmpty ? ' · ${u['kelas']}' : ''}',
+                            style: const TextStyle(fontSize: 11.5, color: KurmaColors.goldKiswah, fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),
                     ),
+                    IconButton(
+                      tooltip: 'Keluar Akun',
+                      onPressed: widget.onSignedOut,
+                      icon: const Icon(Icons.logout_rounded, color: Color(0xFFFCA5A5)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Anda terhubung dengan akses penuh sesuai role untuk mengacak jadwal ruangan pengajian serta mengirim komentar.',
-                  style: TextStyle(fontSize: 12, color: KurmaColors.textMuted),
+                Text(
+                  isAdminOrPanitia
+                      ? 'Panel Kerja Aktif: Anda dapat mengelola pengguna, pengajian, ruangan, absensi H1–H5, struktur pengurus, kas, dakwah, dan pengaturan website langsung dari aplikasi.'
+                      : 'Panel Ketua Kelas Aktif: Anda dapat mencatat setoran uang makan serta mengirim komentar di agenda pengajian.',
+                  style: const TextStyle(fontSize: 12, color: KurmaColors.textMuted),
                 ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (widget.onNavigateTab != null)
+                if (!isAdminOrPanitia) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
                       AmberCapsuleButton(
-                        label: 'Kelola Ruang Pengajian',
+                        label: 'Setor Uang Makan',
+                        icon: Icons.payments_rounded,
+                        compact: true,
+                        onPressed: () => widget.onOpenLayananSection?.call('kas'),
+                      ),
+                      AmberCapsuleButton(
+                        label: 'Jadwal & Diskusi',
                         icon: Icons.mosque_rounded,
                         compact: true,
-                        onPressed: () => widget.onNavigateTab!(1),
+                        onPressed: () => widget.onNavigateTab?.call(1),
                       ),
-                    OutlinedButton.icon(
-                      onPressed: () => AppUpdater.openBrowser('${widget.api.inferWebUrl()}/login'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: KurmaColors.goldKiswah,
-                        side: BorderSide(color: KurmaColors.goldKiswah.withValues(alpha: 0.45)),
-                        shape: const StadiumBorder(),
-                      ),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                      label: const Text('Panel Web Admin'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: widget.onSignedOut,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFFCA5A5),
-                        side: BorderSide(color: Colors.redAccent.withValues(alpha: 0.45)),
-                        shape: const StadiumBorder(),
-                      ),
-                      icon: const Icon(Icons.logout_rounded, size: 17),
-                      label: const Text('Keluar Akun'),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
-          )
-        else
+          ),
+
+          // Full Interactive Mobile Admin/Panitia Panel (zero gimmick!)
+          if (isAdminOrPanitia) ...[
+            const SizedBox(height: 12),
+            LiquidGlassCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'PANEL KERJA PENGURUS & ADMIN',
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: KurmaColors.goldKiswah),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Seluruh manajemen data website terhubung langsung ke server Rust API.',
+                    style: TextStyle(fontSize: 12, color: KurmaColors.textMuted),
+                  ),
+                  const SizedBox(height: 12),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 2.3,
+                    children: [
+                      _adminActionTile(
+                        Icons.manage_accounts_rounded,
+                        'Kelola Pengguna',
+                        'Tambah / Edit / Nonaktif',
+                        () => AdminPanelModals.openPenggunaModal(context, widget.api, role),
+                      ),
+                      _adminActionTile(
+                        Icons.mosque_rounded,
+                        'Pengajian & Ruang',
+                        'Buat / Edit / Acak Ruang',
+                        () => widget.onNavigateTab?.call(1),
+                      ),
+                      _adminActionTile(
+                        Icons.fact_check_rounded,
+                        'Absensi H1–H5',
+                        'Ceklis & Kelola Siswa',
+                        () => AdminPanelModals.openAbsensiManager(
+                          context,
+                          widget.api,
+                          widget.absensiList,
+                          widget.absensiTanggal,
+                          widget.onRefresh,
+                        ),
+                      ),
+                      _adminActionTile(
+                        Icons.groups_rounded,
+                        'Struktur Pengurus',
+                        'Kelola 6 Tingkat Divisi',
+                        () => AdminPanelModals.openPengurusModal(
+                          context,
+                          widget.api,
+                          widget.pengurusList,
+                          widget.onRefresh,
+                        ),
+                      ),
+                      _adminActionTile(
+                        Icons.savings_rounded,
+                        'Kas & Dakwah',
+                        'Input Infaq & Kajian',
+                        () => AdminPanelModals.openKasDakwahTerpalPiket(
+                          context,
+                          widget.api,
+                          widget.sumbanganList,
+                          widget.dakwahList,
+                          widget.terpalList,
+                          widget.piketList,
+                          widget.onRefresh,
+                        ),
+                      ),
+                      _adminActionTile(
+                        Icons.tune_rounded,
+                        'Pengaturan Web',
+                        'Profil, Register & Masukan',
+                        () => AdminPanelModals.openPengaturanModal(
+                          context,
+                          widget.api,
+                          widget.dashboard,
+                          widget.onRefresh,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ] else
           LiquidGlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -377,7 +475,7 @@ class _AkunTabState extends State<AkunTab> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Login untuk mengakses komentar pengajian serta manajemen pembagian ruangan.',
+                  'Login untuk membuka Panel Kerja Admin/Panitia, mengelola ruangan, absensi, pengguna, dan komentar.',
                   style: TextStyle(fontSize: 12, color: KurmaColors.textMuted),
                 ),
                 const SizedBox(height: 10),
@@ -410,11 +508,7 @@ class _AkunTabState extends State<AkunTab> {
                           onTap: () => _testServer(PrefsStore.cloudServerUrl),
                           child: const Text(
                             'Pakai Cloud',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: KurmaColors.goldKiswah,
-                            ),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: KurmaColors.goldKiswah),
                           ),
                         ),
                     ],
@@ -424,10 +518,7 @@ class _AkunTabState extends State<AkunTab> {
                 if (_isRegister) ...[
                   TextField(controller: _namaCtrl, decoration: const InputDecoration(hintText: 'Nama Lengkap')),
                   const SizedBox(height: 10),
-                  TextField(
-                    controller: _kelasCtrl,
-                    decoration: const InputDecoration(hintText: 'Kelas (contoh: XII PPLG 1)'),
-                  ),
+                  TextField(controller: _kelasCtrl, decoration: const InputDecoration(hintText: 'Kelas (contoh: XII PPLG 1)')),
                   const SizedBox(height: 10),
                 ],
                 TextField(
@@ -487,21 +578,14 @@ class _AkunTabState extends State<AkunTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          _authError!,
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFFFCA5A5), fontWeight: FontWeight.w600),
-                        ),
+                        Text(_authError!, style: const TextStyle(fontSize: 11.5, color: Color(0xFFFCA5A5), fontWeight: FontWeight.w600)),
                         if (!_isCloudSelected) ...[
                           const SizedBox(height: 6),
                           GestureDetector(
                             onTap: () => _testServer(PrefsStore.cloudServerUrl),
                             child: const Text(
                               '→ Ketuk di sini untuk pindah ke Cloud Render lalu coba masuk lagi',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: KurmaColors.goldKiswah,
-                              ),
+                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: KurmaColors.goldKiswah),
                             ),
                           ),
                         ],
@@ -560,12 +644,7 @@ class _AkunTabState extends State<AkunTab> {
                       children: [
                         const Text(
                           'PEMBARUAN APLIKASI',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.4,
-                            color: KurmaColors.goldKiswah,
-                          ),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: KurmaColors.goldKiswah),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -578,23 +657,15 @@ class _AkunTabState extends State<AkunTab> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: hasUpdate
-                          ? KurmaColors.amberPrimary.withValues(alpha: 0.25)
-                          : KurmaColors.emeraldActive.withValues(alpha: 0.2),
+                      color: hasUpdate ? KurmaColors.amberPrimary.withValues(alpha: 0.25) : KurmaColors.emeraldActive.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(999),
                       border: Border.all(
-                        color: hasUpdate
-                            ? KurmaColors.goldKiswah.withValues(alpha: 0.6)
-                            : KurmaColors.emeraldActive.withValues(alpha: 0.45),
+                        color: hasUpdate ? KurmaColors.goldKiswah.withValues(alpha: 0.6) : KurmaColors.emeraldActive.withValues(alpha: 0.45),
                       ),
                     ),
                     child: Text(
                       hasUpdate ? 'Update v${remote!.version}' : 'Terbaru',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        color: hasUpdate ? KurmaColors.goldKiswah : const Color(0xFF6EE7B7),
-                      ),
+                      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: hasUpdate ? KurmaColors.goldKiswah : const Color(0xFF6EE7B7)),
                     ),
                   ),
                 ],
@@ -623,15 +694,11 @@ class _AkunTabState extends State<AkunTab> {
                       ),
                       if (remote.changelog.isNotEmpty) ...[
                         const SizedBox(height: 6),
-                        ...remote.changelog.map(
-                          (item) => Padding(
+                        for (final item in remote.changelog)
+                          Padding(
                             padding: const EdgeInsets.only(bottom: 3),
-                            child: Text(
-                              '• $item',
-                              style: const TextStyle(fontSize: 11.5, color: KurmaColors.textMuted),
-                            ),
+                            child: Text('• $item', style: const TextStyle(fontSize: 11.5, color: KurmaColors.textMuted)),
                           ),
-                        ),
                       ],
                     ],
                   ),
@@ -660,11 +727,7 @@ class _AkunTabState extends State<AkunTab> {
                 const SizedBox(height: 10),
                 Text(
                   _updateMessage!,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: _awaitingUnknownSources ? KurmaColors.goldKiswah : KurmaColors.textMuted,
-                  ),
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: _awaitingUnknownSources ? KurmaColors.goldKiswah : KurmaColors.textMuted),
                 ),
               ],
               const SizedBox(height: 12),
@@ -714,7 +777,7 @@ class _AkunTabState extends State<AkunTab> {
 
         const SizedBox(height: 14),
 
-        // 3. Server Connection Settings (Render Cloud & Laragon Local Wi-Fi)
+        // 3. Server Connection Settings
         LiquidGlassCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -746,15 +809,11 @@ class _AkunTabState extends State<AkunTab> {
                 ],
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  AmberCapsuleButton(
-                    label: _pingBusy ? 'Menguji Koneksi...' : 'Simpan & Tes Koneksi',
-                    icon: Icons.wifi_tethering_rounded,
-                    compact: true,
-                    onPressed: _pingBusy ? null : () => _testServer(),
-                  ),
-                ],
+              AmberCapsuleButton(
+                label: _pingBusy ? 'Menguji Koneksi...' : 'Simpan & Tes Koneksi',
+                icon: Icons.wifi_tethering_rounded,
+                compact: true,
+                onPressed: _pingBusy ? null : () => _testServer(),
               ),
               if (_pingStatus != null) ...[
                 const SizedBox(height: 10),
@@ -776,6 +835,36 @@ class _AkunTabState extends State<AkunTab> {
     );
   }
 
+  Widget _adminActionTile(IconData icon, String title, String sub, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 19, color: KurmaColors.goldKiswah),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                  Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, color: KurmaColors.textMuted)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _presetBtn(String label, String url) {
     final active = widget.api.normalizeUrl(widget.serverUrl) == url;
     return GestureDetector(
@@ -791,11 +880,7 @@ class _AkunTabState extends State<AkunTab> {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: active ? Colors.white : KurmaColors.goldKiswah,
-          ),
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: active ? Colors.white : KurmaColors.goldKiswah),
         ),
       ),
     );

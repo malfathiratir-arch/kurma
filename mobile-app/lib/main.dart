@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/app_theme.dart';
 import 'core/app_updater.dart';
+import 'core/ibadah_service.dart';
 import 'core/kurma_api.dart';
 import 'core/prefs_store.dart';
 import 'screens/akun_tab.dart';
 import 'screens/beranda_tab.dart';
+import 'screens/ibadah_tab.dart';
 import 'screens/layanan_tab.dart';
 import 'screens/pengajian_tab.dart';
 
@@ -47,22 +49,19 @@ class KurmaShell extends StatefulWidget {
 }
 
 class _KurmaShellState extends State<KurmaShell> {
-  static const _scenes = [
-    ('assets/images/makkah-hero.jpg', 'Makkah Senja'),
-    ('assets/images/makkah-night.jpg', 'Ka\'bah Malam'),
-    ('assets/images/madinah-courtyard.jpg', 'Madinah Pagi'),
-  ];
-
-  int _tabIdx = 0;
+  int _tabIdx = 0; // 0 Beranda, 1 Pengajian, 2 Ibadah, 3 Layanan, 4 Akun
+  String _layananSection = 'struktur';
   int _sceneIdx = 0;
   Timer? _sceneTimer;
   late KurmaApi _api;
   String _serverUrl = PrefsStore.defaultServerUrl;
   Map<String, dynamic>? _user;
   bool _loading = true;
+  bool _murottalPlaying = false;
   String? _syncNotice;
   UpdateCheckResult? _updateCheck;
   bool _updateBannerDismissed = false;
+  IbadahSettings _ibadahSettings = IbadahSettings.defaults();
 
   Map<String, dynamic> _dashboard = {};
   List<Map<String, dynamic>> _pengajian = [];
@@ -72,14 +71,16 @@ class _KurmaShellState extends State<KurmaShell> {
   List<Map<String, dynamic>> _absensi = [];
   List<String> _absensiTanggal = [];
   List<Map<String, dynamic>> _sumbangan = [];
+  List<Map<String, dynamic>> _uangMakan = [];
   List<Map<String, dynamic>> _dakwah = [];
+  List<Map<String, dynamic>> _masukan = [];
 
   @override
   void initState() {
     super.initState();
     _api = KurmaApi(baseUrl: _serverUrl);
     _sceneTimer = Timer.periodic(const Duration(minutes: 2), (_) {
-      if (mounted) setState(() => _sceneIdx = (_sceneIdx + 1) % _scenes.length);
+      if (mounted) setState(() => _sceneIdx = (_sceneIdx + 1) % kHaramainScenes.length);
     });
     _bootstrap();
   }
@@ -97,6 +98,7 @@ class _KurmaShellState extends State<KurmaShell> {
     final savedUserRaw = await PrefsStore.getString('user_json');
     final cachedDash = await PrefsStore.getString('cache_dashboard');
     final cachedPengajian = await PrefsStore.getString('cache_pengajian');
+    final ibSettings = await IbadahService.loadSettings();
 
     if (migratedCloud != '1') {
       if (savedUrl == null || savedUrl.trim().isEmpty || savedUrl.trim() == PrefsStore.localServerUrl) {
@@ -109,6 +111,7 @@ class _KurmaShellState extends State<KurmaShell> {
     } else if (savedUrl != null && savedUrl.trim().isNotEmpty) {
       _serverUrl = savedUrl.trim();
     }
+
     if (savedUserRaw != null && savedUserRaw.isNotEmpty) {
       try {
         _user = Map<String, dynamic>.from(jsonDecode(savedUserRaw) as Map);
@@ -125,8 +128,11 @@ class _KurmaShellState extends State<KurmaShell> {
       } catch (_) {}
     }
 
+    _ibadahSettings = ibSettings;
     _api = KurmaApi(baseUrl: _serverUrl, token: savedToken);
     if (mounted) setState(() => _loading = false);
+
+    unawaited(IbadahService.syncAlarms(ibSettings));
     await _loadAll();
     unawaited(_refreshUpdateStatus());
   }
@@ -152,6 +158,8 @@ class _KurmaShellState extends State<KurmaShell> {
       _api.fetchAbsensi(),
       _api.fetchSumbangan(),
       _api.fetchDakwah(),
+      _api.fetchMasukan(),
+      _api.fetchUangMakan(),
     ]);
 
     if (!mounted) return;
@@ -171,26 +179,20 @@ class _KurmaShellState extends State<KurmaShell> {
       _pengurus = _asMapList(results[2].data);
       anyOk = true;
     }
-    if (results[3].ok && results[3].data is List) {
-      _terpal = _asMapList(results[3].data);
-    }
-    if (results[4].ok && results[4].data is List) {
-      _piket = _asMapList(results[4].data);
-    }
+    if (results[3].ok && results[3].data is List) _terpal = _asMapList(results[3].data);
+    if (results[4].ok && results[4].data is List) _piket = _asMapList(results[4].data);
     if (results[5].ok && results[5].data is Map) {
       final absMap = results[5].data as Map;
       _absensi = _asMapList(absMap['data']);
       _absensiTanggal = (absMap['tanggal'] as List? ?? []).map((e) => e.toString()).toList();
     }
-    if (results[6].ok && results[6].data is List) {
-      _sumbangan = _asMapList(results[6].data);
-    }
-    if (results[7].ok && results[7].data is List) {
-      _dakwah = _asMapList(results[7].data);
-    }
+    if (results[6].ok && results[6].data is List) _sumbangan = _asMapList(results[6].data);
+    if (results[7].ok && results[7].data is List) _dakwah = _asMapList(results[7].data);
+    if (results[8].ok && results[8].data is List) _masukan = _asMapList(results[8].data);
+    if (results[9].ok && results[9].data is List) _uangMakan = _asMapList(results[9].data);
 
     setState(() {
-      _syncNotice = anyOk ? null : 'Mode Offline / Server belum terhubung ($_serverUrl)';
+      _syncNotice = anyOk ? null : 'Mode Offline / Server belum merespons ($_serverUrl)';
     });
   }
 
@@ -220,24 +222,40 @@ class _KurmaShellState extends State<KurmaShell> {
     await _loadAll();
   }
 
+  Future<void> _toggleMurottal() async {
+    if (_murottalPlaying) {
+      await IbadahService.stopMurottal();
+      if (mounted) setState(() => _murottalPlaying = false);
+    } else {
+      final ok = await IbadahService.playMurottal(_api.murottalUrl);
+      if (mounted) {
+        setState(() => _murottalPlaying = ok);
+        if (!ok) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Gagal memutar murottal. Pastikan koneksi internet aktif.')),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scene = _scenes[_sceneIdx];
+    final scene = kHaramainScenes[_sceneIdx % kHaramainScenes.length];
     final totalSumbangan = _sumbangan.fold<int>(0, (acc, item) => acc + ((item['nominal'] as num?)?.toInt() ?? 0));
 
     return Scaffold(
       extendBody: true,
       body: Stack(
         children: [
-          // Blurred Cinematic Rotating Makkah / Madinah Outer Backdrop
           Positioned.fill(
             child: Transform.scale(
               scale: 1.08,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 900),
                 child: Image.asset(
-                  scene.$1,
-                  key: ValueKey(scene.$1),
+                  scene.asset,
+                  key: ValueKey(scene.asset),
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
@@ -262,14 +280,13 @@ class _KurmaShellState extends State<KurmaShell> {
               ),
             ),
           ),
-
           SafeArea(
             bottom: false,
             child: Column(
               children: [
                 if (_updateCheck?.remote?.hasNewerVersion == true && !_updateBannerDismissed)
                   GestureDetector(
-                    onTap: () => setState(() => _tabIdx = 3),
+                    onTap: () => setState(() => _tabIdx = 4),
                     child: Container(
                       width: double.infinity,
                       margin: const EdgeInsets.fromLTRB(14, 6, 14, 0),
@@ -329,15 +346,22 @@ class _KurmaShellState extends State<KurmaShell> {
                             BerandaTab(
                               dashboard: _dashboard,
                               pengajianList: _pengajian,
+                              masukanList: _masukan,
+                              ibadahSettings: _ibadahSettings,
                               totalSumbangan: totalSumbangan,
                               totalTerpal: _terpal.length,
                               totalSiswa: _absensi.length,
                               api: _api,
                               onRefresh: _loadAll,
                               onNavigateTab: (idx) => setState(() => _tabIdx = idx),
-                              onNextScene: () => setState(() => _sceneIdx = (_sceneIdx + 1) % _scenes.length),
-                              sceneAsset: scene.$1,
-                              sceneLabel: scene.$2,
+                              onOpenLayananSection: (sec) => setState(() {
+                                _layananSection = sec;
+                                _tabIdx = 3;
+                              }),
+                              sceneIdx: _sceneIdx,
+                              onSelectScene: (idx) => setState(() => _sceneIdx = idx),
+                              murottalPlaying: _murottalPlaying,
+                              onToggleMurottal: _toggleMurottal,
                             ),
                             PengajianTab(
                               pengajianList: _pengajian,
@@ -345,26 +369,48 @@ class _KurmaShellState extends State<KurmaShell> {
                               api: _api,
                               onRefresh: _loadAll,
                             ),
+                            IbadahTab(
+                              settings: _ibadahSettings,
+                              onSettingsChanged: (next) => setState(() => _ibadahSettings = next),
+                            ),
                             LayananTab(
                               api: _api,
+                              dashboard: _dashboard,
+                              user: _user,
                               pengurusList: _pengurus,
                               terpalList: _terpal,
                               piketList: _piket,
                               absensiList: _absensi,
                               absensiTanggal: _absensiTanggal,
                               sumbanganList: _sumbangan,
+                              uangMakanList: _uangMakan,
                               dakwahList: _dakwah,
+                              activeSection: _layananSection,
+                              onChangeSection: (sec) => setState(() => _layananSection = sec),
                               onRefresh: _loadAll,
                             ),
                             AkunTab(
                               api: _api,
                               user: _user,
                               serverUrl: _serverUrl,
+                              dashboard: _dashboard,
+                              pengurusList: _pengurus,
+                              absensiList: _absensi,
+                              absensiTanggal: _absensiTanggal,
+                              sumbanganList: _sumbangan,
+                              dakwahList: _dakwah,
+                              terpalList: _terpal,
+                              piketList: _piket,
                               initialUpdateCheck: _updateCheck,
                               onSignedIn: _handleSignedIn,
                               onSignedOut: _handleSignedOut,
                               onUpdateServer: _handleUpdateServer,
+                              onRefresh: _loadAll,
                               onNavigateTab: (idx) => setState(() => _tabIdx = idx),
+                              onOpenLayananSection: (sec) => setState(() {
+                                _layananSection = sec;
+                                _tabIdx = 3;
+                              }),
                               onUpdateChecked: (res) => setState(() => _updateCheck = res),
                             ),
                           ],
@@ -377,16 +423,17 @@ class _KurmaShellState extends State<KurmaShell> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           child: LiquidGlassCard(
             borderRadius: 999,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
             child: Row(
               children: [
                 _navItem(0, 'Beranda', Icons.home_rounded),
-                _navItem(1, 'Pengajian', Icons.mosque_rounded),
-                _navItem(2, 'Layanan', Icons.grid_view_rounded),
-                _navItem(3, 'Akun', Icons.person_rounded),
+                _navItem(1, 'Pengajian', Icons.calendar_month_rounded),
+                _navItem(2, 'Ibadah', Icons.explore_rounded),
+                _navItem(3, 'Layanan', Icons.grid_view_rounded),
+                _navItem(4, 'Akun', Icons.person_rounded),
               ],
             ),
           ),
@@ -401,7 +448,7 @@ class _KurmaShellState extends State<KurmaShell> {
       child: GestureDetector(
         onTap: () => setState(() => _tabIdx = idx),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 7),
           decoration: BoxDecoration(
             color: active ? KurmaColors.amberPrimary : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
@@ -409,12 +456,14 @@ class _KurmaShellState extends State<KurmaShell> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 19, color: active ? Colors.white : KurmaColors.textMuted),
+              Icon(icon, size: 18, color: active ? Colors.white : KurmaColors.textMuted),
               const SizedBox(height: 2),
               Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 10,
                   fontWeight: FontWeight.w700,
                   color: active ? Colors.white : KurmaColors.textMuted,
                 ),

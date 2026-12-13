@@ -1,7 +1,7 @@
 name: kurma_mobile
-description: "Kurma Sistem Mobile — Pengajian Malam, Denah Ruang & Manajemen Kegiatan."
+description: "Kurma Sistem Mobile — Pengajian Malam, Denah Ruang, Manajemen, Jadwal Sholat, Adzan & Kiblat."
 publish_to: 'none'
-version: 1.1.0+2
+version: 2.0.0+3
 
 environment:
   sdk: ^3.12.2
@@ -23,3 +23,6 @@ flutter:
     - assets/images/makkah-hero.jpg
     - assets/images/makkah-night.jpg
     - assets/images/madinah-courtyard.jpg
+    - assets/images/makkah-colonnade.jpg
+    - assets/images/masjid-madinah.jpg
+    - assets/images/masjid-zayed.jpg
