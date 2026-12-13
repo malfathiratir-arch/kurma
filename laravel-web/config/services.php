@@ -40,7 +40,7 @@ return [
     ],
 
     'google' => [
-        'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
+        'site_verification' => env('GOOGLE_SITE_VERIFICATION', 'u_VFj1jQtWLeKn8UEVN-j5qX9f8MlH6RNvK1gbyG1GM'),
     ],
 
 ];
