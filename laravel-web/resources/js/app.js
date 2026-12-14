@@ -130,14 +130,14 @@ function initKurmaMotion() {
         setTimeout(dismissCurtain, 2200);
     }
 
-    // 2. Zero-Idle-CPU Passive Scroll Handler (Top Progress, Navbar Morph & Back-to-Top)
+    // 2. Silky Scroll UI Sync (Top Progress, Navbar Morph & Back-to-Top)
     const ringCircumference = 125.66;
-    let ticking = false;
+    let cachedDocHeight = document.documentElement.scrollHeight;
+    let cachedVh = window.innerHeight || 800;
+    let cachedIsMobile = window.innerWidth < 768;
 
-    function syncScrollUi() {
-        ticking = false;
-        const y = window.scrollY;
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    function syncScrollChrome(y) {
+        const maxScroll = Math.max(1, cachedDocHeight - cachedVh);
         const ratio = Math.min(1, Math.max(0, y / maxScroll));
 
         if (progressEl) progressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
@@ -146,17 +146,23 @@ function initKurmaMotion() {
         if (backTopRing) backTopRing.style.strokeDashoffset = String((ringCircumference * (1 - ratio)).toFixed(2));
     }
 
-    window.addEventListener(
-        'scroll',
-        () => {
-            if (!ticking) {
-                ticking = true;
-                requestAnimationFrame(syncScrollUi);
-            }
-        },
-        { passive: true }
-    );
-    syncScrollUi();
+    if (prefersReduced) {
+        let ticking = false;
+        window.addEventListener(
+            'scroll',
+            () => {
+                if (!ticking) {
+                    ticking = true;
+                    requestAnimationFrame(() => {
+                        ticking = false;
+                        syncScrollChrome(window.scrollY);
+                    });
+                }
+            },
+            { passive: true }
+        );
+    }
+    syncScrollChrome(window.scrollY);
 
     if (backTopBtn) {
         backTopBtn.addEventListener('click', () => {
@@ -258,18 +264,21 @@ function initKurmaMotion() {
         });
     }
 
-    // 5. Architectural Scroll-Driven Box Motion (Zero-Idle-CPU Self-Stopping Spring Engine)
+    // 5. Ultra-Smooth Frame-Rate-Independent Scroll Box Motion (Zero Subtree Recalc, Zero Idle CPU)
     if (!prefersReduced) {
         const mainStage = document.getElementById('kurma-main-stage') || document.querySelector('main');
         const boxStateMap = new WeakMap();
+        const mediaStateMap = new WeakMap();
         let boxes = [];
         let mediaLayers = [];
         let scrollRafId = null;
-        let lastScrollY = window.scrollY;
-        let scrollVel = 0;
+        let lastFrameTime = 0;
+        let targetScrollY = window.scrollY;
+        let smoothY = window.scrollY;
+        let isPromoted = false;
 
         const DEPTH_PATTERNS = {
-            1: [0.48],
+            1: [0.46],
             2: [-0.88, 0.96],
             3: [-0.88, 0.95, -0.68],
             4: [-1.02, -0.34, 0.42, 1.05],
@@ -277,8 +286,9 @@ function initKurmaMotion() {
         };
 
         const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+        // C2-continuous Perlin smootherstep: zero velocity/acceleration kink at entry edges
+        const smootherstep = (t) => t * t * t * (t * (t * 6 - 15) + 10);
 
-        // Natural document offsetTop ignoring active CSS transforms (zero feedback jitter!)
         const getNaturalTop = (el) => {
             let top = 0;
             let cur = el;
@@ -309,8 +319,31 @@ function initKurmaMotion() {
             };
         };
 
+        const setLayerPromotion = (active) => {
+            if (isPromoted === active) return;
+            isPromoted = active;
+            if (!active) {
+                for (let i = 0; i < boxes.length; i++) {
+                    if (boxes[i].promoted) {
+                        boxes[i].el.style.willChange = '';
+                        boxes[i].promoted = false;
+                    }
+                }
+                for (let i = 0; i < mediaLayers.length; i++) {
+                    if (mediaLayers[i].promoted) {
+                        mediaLayers[i].el.style.willChange = '';
+                        mediaLayers[i].promoted = false;
+                    }
+                }
+            }
+        };
+
         const discoverAndMeasure = (snapToRest = false) => {
             if (!mainStage) return;
+
+            cachedDocHeight = document.documentElement.scrollHeight;
+            cachedVh = window.innerHeight || 800;
+            cachedIsMobile = window.innerWidth < 768;
 
             const autoSelectors = [
                 '[data-scroll-box]',
@@ -346,7 +379,6 @@ function initKurmaMotion() {
                 return true;
             });
 
-            // Group siblings by parentElement for multi-column cascade assignment
             const byParent = new Map();
             for (const el of filtered) {
                 const p = el.parentElement;
@@ -371,28 +403,21 @@ function initKurmaMotion() {
                     : pattern[colIdx % pattern.length];
                 const strength = Number.isFinite(explicitStrength) ? explicitStrength : 1;
                 const isHero = el.hasAttribute('data-scroll-hero');
-                const isFlat =
-                    el.hasAttribute('data-scroll-flat') ||
-                    el.offsetHeight > 540 ||
-                    el.classList.contains('glass-title-band');
 
-                // Subtle per-column spring weight creates organic staggered liquid settle
-                const lerp = clamp(0.125 + (colIdx % 4) * 0.014, 0.115, 0.17);
-                const lagFactor = 0.22 + (colIdx % 4) * 0.095;
+                // Frame-rate-independent chase rates (rad/s) staggered gently per column for velvety liquid settle
+                const speed = 6.8 + (colIdx % 4) * 0.72;
+                const lagFactor = 0.28 + (colIdx % 4) * 0.11;
 
                 const prev = boxStateMap.get(el);
                 const state = prev || {
                     el,
                     curY: 0,
                     curScale: 1,
-                    curRx: 0,
                     curOp: 1,
-                    curSheenOp: 0,
-                    curSheenX: 0.3,
-                    lastWrittenY: null,
-                    lastWrittenScale: null,
-                    lastWrittenRx: null,
-                    lastWrittenOp: null,
+                    lastTf: '',
+                    lastOp: '',
+                    inZone: false,
+                    promoted: false,
                 };
 
                 state.baseTop = getNaturalTop(el);
@@ -400,8 +425,7 @@ function initKurmaMotion() {
                 state.depth = depth;
                 state.strength = strength;
                 state.isHero = isHero;
-                state.isFlat = isFlat;
-                state.lerp = lerp;
+                state.speed = speed;
                 state.lagFactor = lagFactor;
 
                 boxStateMap.set(el, state);
@@ -411,204 +435,228 @@ function initKurmaMotion() {
 
             mediaLayers = Array.from(document.querySelectorAll('[data-scroll-media]'))
                 .filter((el) => !isExcluded(el))
-                .map((el) => ({
-                    el,
-                    baseTop: getNaturalTop(el),
-                    height: el.offsetHeight || 360,
-                    isHero: el.hasAttribute('data-scroll-hero'),
-                    curY: 0,
-                }));
+                .map((el) => {
+                    const prev = mediaStateMap.get(el);
+                    const m = prev || { el, curY: 0, lastTf: '', inZone: false, promoted: false };
+                    m.baseTop = getNaturalTop(el);
+                    m.height = el.offsetHeight || 360;
+                    m.isHero = el.hasAttribute('data-scroll-hero');
+                    mediaStateMap.set(el, m);
+                    return m;
+                });
 
             document.documentElement.classList.add('kurma-motion-ready');
 
             if (snapToRest) {
-                stepBoxes(true);
+                targetScrollY = window.scrollY;
+                smoothY = targetScrollY;
+                stepBoxes(true, 1 / 60);
             } else {
                 wakeScrollEngine();
             }
         };
 
-        const computeBoxTarget = (b, scrollY, vh, maxScroll, isMobile, vel) => {
+        const computeBoxTarget = (b, sy, vh, maxScroll, isMobile, smoothVel) => {
             if (b.isHero) {
-                const hp = clamp(scrollY / Math.max(400, vh * 0.82), 0, 1);
-                const amp = (isMobile ? 16 : 30) * b.strength;
-                const targetY = hp * b.depth * amp + clamp(vel * b.lagFactor * 0.5, -10, 10);
-                const targetScale = 1 - hp * (isMobile ? 0.015 : 0.028) * b.strength;
-                const targetOp = 1 - Math.max(0, hp - 0.7) * 0.55;
-                const targetSheenOp = Math.max(0.15, (1 - hp) * 0.7);
-                return {
-                    y: targetY,
-                    scale: targetScale,
-                    rx: 0,
-                    op: targetOp,
-                    sheenOp: targetSheenOp,
-                    sheenX: 0.45 + (1 - hp) * 0.55,
-                };
+                const hp = clamp(sy / Math.max(420, vh * 0.85), 0, 1);
+                const amp = (isMobile ? 16 : 32) * b.strength;
+                const targetY = hp * b.depth * amp + smoothVel * b.lagFactor * 0.42;
+                const targetScale = 1 - hp * (isMobile ? 0.014 : 0.025) * b.strength;
+                const targetOp = 1 - Math.max(0, hp - 0.72) * 0.5;
+                return { y: targetY, scale: targetScale, op: targetOp };
             }
 
-            const elTop = b.baseTop - scrollY;
+            const elTop = b.baseTop - sy;
             const elCenter = elTop + b.height * 0.5;
-            const p = clamp((elCenter - vh * 0.5) / (vh * 0.68), -1.35, 1.35);
+            const p = clamp((elCenter - vh * 0.5) / (vh * 0.72), -1.35, 1.35);
 
-            // 1. Continuous staggered multi-column parallax glide
-            const parallaxAmp = (isMobile ? 11 : 21) * b.strength;
+            // 1. Continuous staggered multi-column architectural parallax glide
+            const parallaxAmp = (isMobile ? 12 : 22) * b.strength;
             const parallaxY = p * b.depth * parallaxAmp;
 
-            // 2. Smooth sculptural entry lift from bottom edge (auto-settles at page bottom)
+            // 2. Velvety C2-smooth entry rise from bottom edge (auto-settles near page bottom)
             let entryY = 0;
             let entryScale = 1;
-            let entryRx = 0;
             let entryOp = 1;
-            const bottomRelease = clamp((maxScroll - scrollY) / 140, 0, 1);
-            const entryStart = vh * 0.68;
+            const bottomRelease = clamp((maxScroll - sy) / 160, 0, 1);
+            const entryStart = vh * 0.70;
             if (elTop > entryStart && bottomRelease > 0) {
-                const raw = clamp((elTop - entryStart) / (vh * 0.42), 0, 1) * bottomRelease;
-                const eased = raw * raw * (3 - 2 * raw);
-                entryY = eased * (isMobile ? 26 : 42) * b.strength;
-                entryScale = 1 - eased * (isMobile ? 0.03 : 0.05) * b.strength;
-                entryRx = isMobile || b.isFlat ? 0 : eased * 4.5 * b.strength;
-                entryOp = 1 - eased * 0.72;
+                const raw = clamp((elTop - entryStart) / (vh * 0.44), 0, 1) * bottomRelease;
+                const eased = smootherstep(raw);
+                entryY = eased * (isMobile ? 28 : 44) * b.strength;
+                entryScale = 1 - eased * (isMobile ? 0.026 : 0.044) * b.strength;
+                entryOp = 1 - eased * 0.66;
             }
 
-            // 3. Gentle top-edge settle when scrolling past
+            // 3. Soft top-edge settle when leaving viewport
             let exitScale = 1;
             let exitOp = 1;
             const bottomY = elTop + b.height;
-            if (bottomY < vh * 0.24) {
-                const rawExit = clamp((vh * 0.24 - bottomY) / (vh * 0.34), 0, 1);
-                exitScale = 1 - rawExit * 0.022 * b.strength;
-                exitOp = 1 - rawExit * 0.14;
+            if (bottomY < vh * 0.22) {
+                const rawExit = clamp((vh * 0.22 - bottomY) / (vh * 0.36), 0, 1);
+                const exitEase = smootherstep(rawExit);
+                exitScale = 1 - exitEase * 0.02 * b.strength;
+                exitOp = 1 - exitEase * 0.12;
             }
 
-            // 4. Elastic scroll-momentum wave
-            const momentumY = clamp(vel * b.lagFactor * b.strength, -14, 14);
-            const momentumRx = isMobile || b.isFlat ? 0 : clamp(vel * 0.045 * b.strength, -2.2, 2.2);
-
-            // 5. Center-focus optical rim sheen
-            const focus = Math.max(0, 1 - Math.abs(p) * 1.12);
+            // 4. Jitter-free elastic momentum follow derived strictly from smoothY gap
+            const momentumY = clamp(smoothVel * b.lagFactor * b.strength, -16, 16);
 
             return {
                 y: parallaxY + entryY + momentumY,
                 scale: entryScale * exitScale,
-                rx: entryRx + momentumRx,
                 op: Math.min(entryOp, exitOp),
-                sheenOp: focus * 0.85,
-                sheenX: 0.28 + focus * 0.72,
             };
         };
 
-        const stepBoxes = (immediate = false) => {
-            const scrollY = window.scrollY;
-            const vh = window.innerHeight || 800;
-            const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
-            const isMobile = window.innerWidth < 768;
+        const stepBoxes = (immediate, dt) => {
+            const vh = cachedVh;
+            const maxScroll = Math.max(0, cachedDocHeight - vh);
+            const isMobile = cachedIsMobile;
 
-            let maxDelta = 0;
+            if (immediate) {
+                smoothY = targetScrollY;
+            } else {
+                const scrollFollow = 1 - Math.exp(-9.2 * dt);
+                smoothY += (targetScrollY - smoothY) * scrollFollow;
+            }
+
+            const scrollGap = targetScrollY - smoothY;
+            const smoothVel = immediate ? 0 : clamp(scrollGap * 0.14, -18, 18);
+
+            syncScrollChrome(smoothY);
+
+            const opFollow = 1 - Math.exp(-11.5 * dt);
+            const mediaFollow = 1 - Math.exp(-8.2 * dt);
+            let maxDelta = Math.abs(scrollGap);
 
             for (let i = 0; i < boxes.length; i++) {
                 const b = boxes[i];
-                const elTop = b.baseTop - scrollY;
-                const nearView = b.isHero
-                    ? scrollY < vh * 1.25
-                    : elTop < vh + 260 && elTop + b.height > -260;
+                const elTop = b.baseTop - smoothY;
+                const inZone = b.isHero
+                    ? smoothY < vh * 1.35
+                    : elTop < vh + 380 && elTop + b.height > -380;
 
-                if (!nearView && !immediate) continue;
+                b.inZone = inZone;
+                if (!inZone && !immediate) {
+                    if (b.promoted) {
+                        b.el.style.willChange = '';
+                        b.promoted = false;
+                    }
+                    continue;
+                }
+                if (isPromoted && !b.promoted) {
+                    b.el.style.willChange = 'transform';
+                    b.promoted = true;
+                }
 
-                const t = computeBoxTarget(b, scrollY, vh, maxScroll, isMobile, immediate ? 0 : scrollVel);
+                const t = computeBoxTarget(b, smoothY, vh, maxScroll, isMobile, smoothVel);
 
                 if (immediate) {
                     b.curY = t.y;
                     b.curScale = t.scale;
-                    b.curRx = t.rx;
                     b.curOp = t.op;
-                    b.curSheenOp = t.sheenOp;
-                    b.curSheenX = t.sheenX;
                 } else {
-                    const k = b.lerp;
-                    b.curY += (t.y - b.curY) * k;
-                    b.curScale += (t.scale - b.curScale) * k;
-                    b.curRx += (t.rx - b.curRx) * k;
-                    b.curOp += (t.op - b.curOp) * 0.18;
-                    b.curSheenOp += (t.sheenOp - b.curSheenOp) * 0.15;
-                    b.curSheenX += (t.sheenX - b.curSheenX) * 0.15;
+                    const boxFollow = 1 - Math.exp(-b.speed * dt);
+                    b.curY += (t.y - b.curY) * boxFollow;
+                    b.curScale += (t.scale - b.curScale) * boxFollow;
+                    b.curOp += (t.op - b.curOp) * opFollow;
 
                     const dy = Math.abs(t.y - b.curY);
-                    const ds = Math.abs(t.scale - b.curScale) * 200;
-                    const dr = Math.abs(t.rx - b.curRx) * 4;
+                    const ds = Math.abs(t.scale - b.curScale) * 220;
+                    const dop = Math.abs(t.op - b.curOp) * 40;
                     if (dy > maxDelta) maxDelta = dy;
                     if (ds > maxDelta) maxDelta = ds;
-                    if (dr > maxDelta) maxDelta = dr;
+                    if (dop > maxDelta) maxDelta = dop;
                 }
 
-                const wY = Math.round(b.curY * 100) / 100;
-                const wScale = Math.round(b.curScale * 10000) / 10000;
-                const wRx = Math.round(b.curRx * 100) / 100;
-                const wOp = Math.round(b.curOp * 1000) / 1000;
+                // Pure 2D affine GPU transform written directly (zero inherited custom property recalc!)
+                const wY = b.curY.toFixed(2);
+                const wScale = b.curScale.toFixed(4);
+                const tf = `translate3d(0,${wY}px,0) scale(${wScale})`;
+                if (tf !== b.lastTf) {
+                    b.el.style.transform = tf;
+                    b.lastTf = tf;
+                }
 
-                if (wY !== b.lastWrittenY) {
-                    b.el.style.setProperty('--s-y', `${wY}px`);
-                    b.lastWrittenY = wY;
+                // Preserve Alpine search dimming (opacity-30) cleanly
+                if (!b.el.classList.contains('opacity-30')) {
+                    const opStr = b.curOp >= 0.996 ? '' : b.curOp.toFixed(3);
+                    if (opStr !== b.lastOp) {
+                        b.el.style.opacity = opStr;
+                        b.lastOp = opStr;
+                    }
                 }
-                if (wScale !== b.lastWrittenScale) {
-                    b.el.style.setProperty('--s-scale', String(wScale));
-                    b.lastWrittenScale = wScale;
-                }
-                if (wRx !== b.lastWrittenRx) {
-                    b.el.style.setProperty('--s-rx', `${wRx}deg`);
-                    b.lastWrittenRx = wRx;
-                }
-                if (wOp !== b.lastWrittenOp) {
-                    b.el.style.setProperty('--s-op', String(wOp));
-                    b.lastWrittenOp = wOp;
-                }
-                b.el.style.setProperty('--s-sheen-op', b.curSheenOp.toFixed(3));
-                b.el.style.setProperty('--s-sheen-x', b.curSheenX.toFixed(3));
             }
 
-            // Subtle counter-drift for photo backdrops inside Hero & Bento cards
+            // Smooth photo parallax inside Hero & Bento frames
             for (let i = 0; i < mediaLayers.length; i++) {
                 const m = mediaLayers[i];
-                const elTop = m.baseTop - scrollY;
-                if (!immediate && (elTop > vh + 200 || elTop + m.height < -200)) continue;
+                const elTop = m.baseTop - smoothY;
+                const inZone = m.isHero
+                    ? smoothY < vh * 1.35
+                    : elTop < vh + 320 && elTop + m.height > -320;
+
+                m.inZone = inZone;
+                if (!inZone && !immediate) {
+                    if (m.promoted) {
+                        m.el.style.willChange = '';
+                        m.promoted = false;
+                    }
+                    continue;
+                }
+                if (isPromoted && !m.promoted) {
+                    m.el.style.willChange = 'transform';
+                    m.promoted = true;
+                }
 
                 let targetMediaY = 0;
                 if (m.isHero) {
-                    const hp = clamp(scrollY / Math.max(420, vh * 0.85), 0, 1);
+                    const hp = clamp(smoothY / Math.max(420, vh * 0.85), 0, 1);
                     targetMediaY = hp * (isMobile ? 20 : 38);
                 } else {
-                    const p = clamp((elTop + m.height * 0.5 - vh * 0.5) / (vh * 0.7), -1, 1);
+                    const p = clamp((elTop + m.height * 0.5 - vh * 0.5) / (vh * 0.72), -1, 1);
                     targetMediaY = p * (isMobile ? -12 : -22);
                 }
 
                 if (immediate) {
                     m.curY = targetMediaY;
                 } else {
-                    m.curY += (targetMediaY - m.curY) * 0.14;
+                    m.curY += (targetMediaY - m.curY) * mediaFollow;
                     const dm = Math.abs(targetMediaY - m.curY);
                     if (dm > maxDelta) maxDelta = dm;
                 }
 
-                m.el.style.setProperty('--m-y', `${m.curY.toFixed(2)}px`);
+                const mTf = `translate3d(0,${m.curY.toFixed(2)}px,0) scale(1.08)`;
+                if (mTf !== m.lastTf) {
+                    m.el.style.transform = mTf;
+                    m.lastTf = mTf;
+                }
             }
-
-            // Decay scroll velocity smoothly to zero
-            scrollVel *= 0.84;
-            if (Math.abs(scrollVel) < 0.06) scrollVel = 0;
 
             return maxDelta;
         };
 
-        const runLoop = () => {
-            const maxDelta = stepBoxes(false);
-            if (scrollVel !== 0 || maxDelta > 0.08) {
+        const runLoop = (now) => {
+            const dt = lastFrameTime ? clamp((now - lastFrameTime) / 1000, 0.001, 0.04) : 1 / 60;
+            lastFrameTime = now;
+
+            const maxDelta = stepBoxes(false, dt);
+            if (maxDelta > 0.025) {
                 scrollRafId = requestAnimationFrame(runLoop);
             } else {
+                // Clean sub-pixel final settle & release GPU will-change (0% idle CPU / VRAM)
+                stepBoxes(true, 1 / 60);
+                setLayerPromotion(false);
                 scrollRafId = null;
+                lastFrameTime = 0;
             }
         };
 
         const wakeScrollEngine = () => {
             if (!scrollRafId) {
+                lastFrameTime = 0;
+                setLayerPromotion(true);
                 scrollRafId = requestAnimationFrame(runLoop);
             }
         };
@@ -616,10 +664,7 @@ function initKurmaMotion() {
         window.addEventListener(
             'scroll',
             () => {
-                const nowY = window.scrollY;
-                const delta = clamp(nowY - lastScrollY, -46, 46);
-                lastScrollY = nowY;
-                scrollVel = scrollVel * 0.45 + delta * 0.55;
+                targetScrollY = window.scrollY;
                 wakeScrollEngine();
             },
             { passive: true }

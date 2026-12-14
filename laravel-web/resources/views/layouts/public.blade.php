@@ -87,8 +87,7 @@
     @stack('head')
 </head>
 <body class="min-h-screen flex flex-col relative selection:bg-amber-600 selection:text-white overflow-x-hidden"
-      x-data="publicShell()"
-      @scroll.window="scrolled = (window.scrollY > 18)">
+      x-data="publicShell()">
 
     {{-- Top Specular Scroll Progress Hairline --}}
     <div id="kurma-scroll-progress" aria-hidden="true"></div>
@@ -391,7 +390,6 @@
             return {
                 wallpapers,
                 bgIdx: initialIdx,
-                scrolled: false,
                 layananOpen: false,
                 mobileOpen: false,
                 isDark: localStorage.getItem('kurma_theme_v3') !== 'light',
