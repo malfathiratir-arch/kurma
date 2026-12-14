@@ -142,7 +142,7 @@
 
         {{-- Right Column Phone Preview Mockup --}}
         <div class="lg:col-span-5 flex justify-center">
-            <div class="w-full max-w-[340px] rounded-[42px] border-[6px] border-white/20 bg-[#0A0705] p-3 shadow-[0_28px_70px_-18px_rgba(0,0,0,0.9)]">
+            <div data-scroll-box data-scroll-depth="1.15" class="w-full max-w-[340px] rounded-[42px] border-[6px] border-white/20 bg-[#0A0705] p-3 shadow-[0_28px_70px_-18px_rgba(0,0,0,0.9)]">
                 <div class="relative rounded-[32px] overflow-hidden border border-white/15 bg-[#090706]">
                     <img src="/media/makkah-hero.jpg" alt="Pratinjau App Kurma" class="absolute inset-0 w-full h-full object-cover opacity-35 blur-md scale-110">
                     <div class="relative z-10 p-4 space-y-3.5">

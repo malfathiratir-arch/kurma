@@ -1,5 +1,5 @@
 {{-- Interactive 2D Liquid Glass Blueprint & 3D Drag-to-Orbit Spatial Viewer (1 Pemateri + 3+ Pendamping) --}}
-<div x-data="roomSpatialWidget()" class="surface-card overflow-hidden">
+<div x-data="roomSpatialWidget()" data-scroll-box data-scroll-strength="0.35" data-scroll-flat="true" class="surface-card overflow-hidden">
     {{-- Top Liquid Glass Header --}}
     <div class="px-4 sm:px-6 py-4 bg-white/40 dark:bg-white/[0.03] border-b border-white/40 dark:border-orange-400/15 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="flex items-start gap-3">
@@ -85,7 +85,7 @@
                     <span class="text-[11px] font-semibold text-[#6B5748] dark:text-zinc-400" x-text="group.items.length + ' Ruang'"></span>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5 pt-1">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5 py-3">
                     <template x-for="(rm, idx) in group.items" :key="rm.namaRuang + '-' + idx">
                         <button type="button" @click="activeRoom = rm"
                                 :class="[

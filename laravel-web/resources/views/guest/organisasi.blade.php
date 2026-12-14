@@ -34,7 +34,7 @@
     <div class="flex flex-col items-center">
         <div class="w-full max-w-md">
             @forelse($byDiv['ketua'] as $k)
-                <div class="relative rounded-[26px] overflow-hidden border border-orange-300/35 p-5 sm:p-6 text-center space-y-3 shadow-[0_24px_56px_-22px_rgba(0,0,0,0.7)]">
+                <div data-scroll-box data-scroll-depth="-0.75" class="relative rounded-[26px] overflow-hidden border border-orange-300/35 p-5 sm:p-6 text-center space-y-3 shadow-[0_24px_56px_-22px_rgba(0,0,0,0.7)]">
                     <img src="/media/makkah-night.jpg" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover opacity-35">
                     <div class="absolute inset-0 bg-gradient-to-br from-[#1C0F08]/92 via-[#120A05]/86 to-[#0B0603]/94"></div>
                     <span class="relative z-10 inline-block px-3.5 py-1 rounded-full glass-haram text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">Ketua Kurma</span>
@@ -87,13 +87,13 @@
     {{-- TIER 3: 3 DIVISI (MEDIA, PENDAKWAH, HARIAN) --}}
     <div class="grid lg:grid-cols-3 gap-6 -mt-4 lg:-mt-12">
         @foreach([
-            ['key' => 'media', 'title' => 'Bagian Media', 'subtitle' => 'Publikasi, Desain & Dokumentasi', 'icon' => 'camera'],
-            ['key' => 'pendakwah', 'title' => 'Bagian Pendakwah', 'subtitle' => 'Materi Kajian, MC & Tilawah', 'icon' => 'book-open-text'],
-            ['key' => 'harian', 'title' => 'Bagian Harian', 'subtitle' => 'Sekretariat, Kas & Operasional', 'icon' => 'clipboard-list'],
+            ['key' => 'media', 'title' => 'Bagian Media', 'subtitle' => 'Publikasi, Desain & Dokumentasi', 'icon' => 'camera', 'depth' => '-0.9'],
+            ['key' => 'pendakwah', 'title' => 'Bagian Pendakwah', 'subtitle' => 'Materi Kajian, MC & Tilawah', 'icon' => 'book-open-text', 'depth' => '0.95'],
+            ['key' => 'harian', 'title' => 'Bagian Harian', 'subtitle' => 'Sekretariat, Kas & Operasional', 'icon' => 'clipboard-list', 'depth' => '-0.72'],
         ] as $div)
             <div class="flex flex-col items-center">
                 <div class="hidden lg:block w-0.5 h-6 bg-orange-400/45"></div>
-                <div class="surface-card w-full overflow-hidden flex-1 flex flex-col">
+                <div data-scroll-box data-scroll-depth="{{ $div['depth'] }}" class="surface-card w-full overflow-hidden flex-1 flex flex-col">
                     <div class="px-5 py-4 bg-gradient-to-r from-[#211209]/92 to-[#120A05]/95 backdrop-blur-xl border-b border-orange-400/20 text-white flex items-center justify-between">
                         <div class="flex items-center gap-3">
                             <div class="w-8 h-8 rounded-xl bg-orange-500/20 border border-orange-400/35 flex items-center justify-center text-amber-300">

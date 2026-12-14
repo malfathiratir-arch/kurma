@@ -484,18 +484,60 @@ html.kurma-intro-active #kurma-main-stage {
     transform: scaleX(0.88);
 }
 
-/* Crisp, Lightweight Scroll-Reveal Choreography */
-html.kurma-motion-ready [data-reveal] {
-    opacity: 0;
-    transform: translate3d(0, 18px, 0);
+/* ==========================================================================
+   ARCHITECTURAL SCROLL-DRIVEN BOX MOTION (GPU-ONLY, ZERO IDLE CPU)
+   - Scroll engine drives `transform` (translate3d + rotateX + scale) + sheen
+   - Hover magnification drives separate `translate` + `scale` (zero conflict!)
+   ========================================================================== */
+html.kurma-motion-ready [data-scroll-box] {
+    --s-y: 0px;
+    --s-scale: 1;
+    --s-rx: 0deg;
+    --s-op: 1;
+    --s-sheen-op: 0;
+    --s-sheen-x: 0.3;
+    transform:
+        perspective(1200px)
+        translate3d(0, var(--s-y), 0)
+        rotateX(var(--s-rx))
+        scale(var(--s-scale));
+    transform-origin: center 58%;
     transition:
-        opacity 480ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
-        transform 520ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+        scale 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        translate 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 220ms ease,
+        box-shadow 260ms ease,
+        background-color 180ms ease;
 }
 
-html.kurma-motion-ready [data-reveal].is-visible {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
+html.kurma-motion-ready [data-scroll-box]:not(.opacity-30) {
+    opacity: var(--s-op);
+}
+
+/* Delicate optical top-edge rim sheen that catches light as boxes pass viewport center */
+html.kurma-motion-ready [data-scroll-box].surface-card::after,
+html.kurma-motion-ready [data-scroll-box].glass-title-band::after,
+html.kurma-motion-ready [data-scroll-box].kurma-room-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 12%;
+    right: 12%;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 236, 200, 0.62) 50%, transparent 100%);
+    opacity: var(--s-sheen-op);
+    transform: scaleX(var(--s-sheen-x));
+    transform-origin: center;
+    border-radius: 999px;
+    z-index: 4;
+}
+
+/* Subtle counter-drift for photography inside overflow-hidden glass frames */
+html.kurma-motion-ready [data-scroll-media] {
+    --m-y: 0px;
+    transform: translate3d(0, var(--m-y), 0) scale(1.08);
+    transition: scale 680ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Floating Back-to-Top Pill */
@@ -554,12 +596,16 @@ html.kurma-motion-ready [data-reveal].is-visible {
     }
 
     /* Interactive Cards, Bento Spotlights, Metric Tiles, Struktur & Room Cards */
+    /* Uses individual `translate`/`scale` so hover magnification composes cleanly on top of scroll motion */
     main a.surface-card,
     main section .grid > a,
     .kurma-hover-card,
     .kurma-room-card {
+        translate: 0 0;
+        scale: 1;
         transition:
-            transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            scale 260ms cubic-bezier(0.22, 1, 0.36, 1),
+            translate 260ms cubic-bezier(0.22, 1, 0.36, 1),
             border-color 220ms ease,
             box-shadow 260ms ease;
     }
@@ -567,17 +613,23 @@ html.kurma-motion-ready [data-reveal].is-visible {
     main a.surface-card:hover,
     main section .grid > a:hover,
     .kurma-hover-card:hover {
-        transform: translate3d(0, -5px, 0) scale(1.04);
+        translate: 0 -6px;
+        scale: 1.04;
         z-index: 12;
         border-color: rgba(243, 179, 76, 0.48);
         box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.78);
     }
 
     .kurma-room-card:hover {
-        transform: translate3d(0, -5px, 0) scale(1.055);
+        translate: 0 -6px;
+        scale: 1.055;
         z-index: 15;
         border-color: rgba(243, 179, 76, 0.58) !important;
         box-shadow: 0 22px 42px -16px rgba(0, 0, 0, 0.78);
+    }
+
+    .group:hover [data-scroll-media] {
+        scale: 1.045;
     }
 
     /* Layanan Dropdown Menu Options & Filter Pills */
@@ -607,7 +659,8 @@ html.kurma-motion-ready [data-reveal].is-visible {
         overflow: auto !important;
     }
 
-    html.kurma-motion-ready [data-reveal] {
+    html.kurma-motion-ready [data-scroll-box],
+    html.kurma-motion-ready [data-scroll-media] {
         opacity: 1 !important;
         transform: none !important;
         transition: none !important;

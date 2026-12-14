@@ -59,18 +59,20 @@
          x-data="homeDashboard(@js($featuredPengajian), @js($pengajianList), @js($haramainScenes))">
 
     <div class="relative rounded-[28px] sm:rounded-[36px] overflow-hidden border border-white/15 bg-[#090706] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] sm:min-h-[580px] flex flex-col justify-between">
-        {{-- Full-bleed Crossfade Makkah & Madinah Photography (Lightweight GPU Composite) --}}
-        <template x-for="(scene, i) in scenes" :key="i">
-            <img :src="scene.url" :alt="scene.location"
-                 x-show="idx === i"
-                 x-transition:enter="transition ease-out duration-900"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition ease-in duration-600"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 class="absolute inset-0 w-full h-full object-cover object-center">
-        </template>
+        {{-- Full-bleed Crossfade Makkah & Madinah Photography (Lightweight GPU Composite + Subtle Scroll Depth) --}}
+        <div class="absolute inset-0 pointer-events-none" data-scroll-media data-scroll-hero>
+            <template x-for="(scene, i) in scenes" :key="i">
+                <img :src="scene.url" :alt="scene.location"
+                     x-show="idx === i"
+                     x-transition:enter="transition ease-out duration-900"
+                     x-transition:enter-start="opacity-0"
+                     x-transition:enter-end="opacity-100"
+                     x-transition:leave="transition ease-in duration-600"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     class="absolute inset-0 w-full h-full object-cover object-center">
+            </template>
+        </div>
 
         {{-- Warm Sunset-Obsidian Scrim --}}
         <div class="absolute inset-0 bg-gradient-to-r from-[#0B0603]/82 via-[#120A05]/40 to-transparent"></div>
@@ -106,7 +108,7 @@
                 </div>
 
                 {{-- Frosted Liquid Glass Room & Pemateri Finder --}}
-                <div class="glass-haram rounded-[26px] p-4 sm:p-5 space-y-3 max-w-2xl">
+                <div class="glass-haram rounded-[26px] p-4 sm:p-5 space-y-3 max-w-2xl" data-scroll-box data-scroll-hero data-scroll-depth="-1.05">
                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span class="font-bold text-white inline-flex items-center gap-2">
                             <i data-lucide="compass" class="w-4 h-4 text-amber-300"></i>
@@ -160,7 +162,7 @@
             {{-- Right Column --}}
             <div class="lg:col-span-5 space-y-3">
                 @if($featuredPengajian)
-                <div class="glass-haram rounded-[26px] p-4 sm:p-5 space-y-3.5">
+                <div class="glass-haram rounded-[26px] p-4 sm:p-5 space-y-3.5" data-scroll-box data-scroll-hero data-scroll-depth="0.92">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <span class="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300">
@@ -208,7 +210,7 @@
                 @endif
 
                 {{-- Responsive 2x2 Mobile / 4-col Desktop Makkah & Madinah Switcher with Dock Magnification --}}
-                <div class="glass-haram rounded-[22px] p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5" data-dock data-dock-scale="1.15" data-dock-radius="150">
+                <div class="glass-haram rounded-[22px] p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5" data-dock data-dock-scale="1.15" data-dock-radius="150" data-scroll-box data-scroll-hero data-scroll-depth="1.22">
                     <template x-for="(scene, i) in scenes.slice(0, 4)" :key="i">
                         <button type="button" @click="idx = i"
                                 :class="idx === i
@@ -256,9 +258,9 @@
 
     <div class="grid md:grid-cols-12 gap-5">
         {{-- Left Spotlight: Masjidil Haram Nightfall + Transparansi Kas --}}
-        <a href="/uang-sumbangan" class="md:col-span-5 relative rounded-[24px] sm:rounded-[28px] overflow-hidden border border-orange-300/25 min-h-[290px] sm:min-h-[348px] p-5 sm:p-6 flex flex-col justify-between group shadow-[0_24px_56px_-22px_rgba(0,0,0,0.65)]">
-            <img src="/media/makkah-night.jpg" alt="Masjidil Haram Makkah Malam Hari"
-                 class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+        <a href="/uang-sumbangan" data-scroll-box data-scroll-depth="-1.1" class="md:col-span-5 relative rounded-[24px] sm:rounded-[28px] overflow-hidden border border-orange-300/25 min-h-[290px] sm:min-h-[348px] p-5 sm:p-6 flex flex-col justify-between group shadow-[0_24px_56px_-22px_rgba(0,0,0,0.65)]">
+            <img src="/media/makkah-night.jpg" alt="Masjidil Haram Makkah Malam Hari" data-scroll-media
+                 class="absolute inset-0 w-full h-full object-cover">
             <div class="absolute inset-0 bg-gradient-to-t from-[#0B0603]/88 via-[#120A05]/42 to-[#0B0603]/20"></div>
 
             <div class="relative z-10 flex items-center justify-between">
@@ -286,9 +288,9 @@
         <div class="md:col-span-7 flex flex-col gap-5">
             <div class="grid sm:grid-cols-2 gap-5">
                 {{-- Makkah Colonnade -> Dakwah & Al-Quran --}}
-                <a href="/dakwah" class="relative rounded-[24px] overflow-hidden border border-orange-300/25 min-h-[190px] sm:min-h-[200px] p-4 flex flex-col justify-between group shadow-[0_20px_46px_-20px_rgba(0,0,0,0.6)]">
-                    <img src="/media/makkah-colonnade.jpg" alt="Serambi Marmer Masjidil Haram"
-                         class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                <a href="/dakwah" data-scroll-box data-scroll-depth="0.78" class="relative rounded-[24px] overflow-hidden border border-orange-300/25 min-h-[190px] sm:min-h-[200px] p-4 flex flex-col justify-between group shadow-[0_20px_46px_-20px_rgba(0,0,0,0.6)]">
+                    <img src="/media/makkah-colonnade.jpg" alt="Serambi Marmer Masjidil Haram" data-scroll-media
+                         class="absolute inset-0 w-full h-full object-cover">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#0B0603]/85 via-[#120A05]/35 to-black/15"></div>
                     <div class="relative z-10 flex items-center justify-between">
                         <span class="px-3 py-1 rounded-full glass-haram font-arabic text-base text-amber-300">وَقُل رَّبِّ زِدْنِي عِلْمًا</span>
@@ -301,9 +303,9 @@
                 </a>
 
                 {{-- Madinah Courtyard -> Struktur Kepengurusan --}}
-                <a href="/organisasi" class="relative rounded-[24px] overflow-hidden border border-orange-300/25 min-h-[190px] sm:min-h-[200px] p-4 flex flex-col justify-between group shadow-[0_20px_46px_-20px_rgba(0,0,0,0.6)]">
-                    <img src="/media/madinah-courtyard.jpg" alt="Pelataran Masjid Nabawi Madinah"
-                         class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                <a href="/organisasi" data-scroll-box data-scroll-depth="1.22" class="relative rounded-[24px] overflow-hidden border border-orange-300/25 min-h-[190px] sm:min-h-[200px] p-4 flex flex-col justify-between group shadow-[0_20px_46px_-20px_rgba(0,0,0,0.6)]">
+                    <img src="/media/madinah-courtyard.jpg" alt="Pelataran Masjid Nabawi Madinah" data-scroll-media
+                         class="absolute inset-0 w-full h-full object-cover">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#0B0603]/85 via-[#120A05]/35 to-black/15"></div>
                     <div class="relative z-10 flex items-center justify-between">
                         <span class="px-3 py-1 rounded-full glass-haram font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300">6 Tingkat</span>
