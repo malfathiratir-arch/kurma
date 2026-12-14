@@ -681,6 +681,34 @@ html.kurma-motion-ready [data-scroll-media] {
     transition: scale 680ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Tactile iOS-Style Spring Press Feedback on Mobile & Touch Screens (Composes cleanly with scroll transform) */
+@media (hover: none), (pointer: coarse) {
+    main a.surface-card,
+    main section .grid > a,
+    .kurma-hover-card,
+    .kurma-room-card,
+    .k-btn-primary,
+    .k-btn-gold,
+    .k-btn-secondary {
+        scale: 1;
+        transition:
+            scale 220ms cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 180ms ease,
+            box-shadow 220ms ease;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    main a.surface-card:active,
+    main section .grid > a:active,
+    .kurma-hover-card:active,
+    .kurma-room-card:active,
+    .k-btn-primary:active,
+    .k-btn-gold:active,
+    .k-btn-secondary:active {
+        scale: 0.97;
+    }
+}
+
 /* Floating Back-to-Top Pill */
 #kurma-back-top {
     position: fixed;

@@ -634,15 +634,21 @@ function initKurmaMotion() {
 
                 const explicitDepth = parseFloat(el.getAttribute('data-scroll-depth') || '');
                 const explicitStrength = parseFloat(el.getAttribute('data-scroll-strength') || '');
+                const mobileWave = [0.35, 0.68, 0.45, 0.80, 0.52];
+                const waveSlot = (nextBoxes.length + colIdx) % 5;
                 const depth = Number.isFinite(explicitDepth)
-                    ? explicitDepth
-                    : pattern[colIdx % pattern.length];
+                    ? cachedIsMobile && cols === 1 && !el.hasAttribute('data-scroll-hero')
+                        ? mobileWave[waveSlot]
+                        : explicitDepth
+                    : cols === 1
+                        ? mobileWave[waveSlot]
+                        : pattern[colIdx % pattern.length];
                 const strength = Number.isFinite(explicitStrength) ? explicitStrength : 1;
                 const isHero = el.hasAttribute('data-scroll-hero');
 
-                // Frame-rate-independent chase rates (rad/s) staggered gently per column for velvety liquid settle
-                const speed = 6.8 + (colIdx % 4) * 0.72;
-                const lagFactor = 0.28 + (colIdx % 4) * 0.11;
+                // Stagger spring chase rates & rubber-band lag by visual card order (works in 1-col mobile stack & multi-col desktop!)
+                const speed = 6.2 + waveSlot * 0.68;
+                const lagFactor = 0.34 + waveSlot * 0.13;
 
                 const prev = boxStateMap.get(el);
                 const state = prev || {
@@ -663,6 +669,7 @@ function initKurmaMotion() {
                 state.isHero = isHero;
                 state.speed = speed;
                 state.lagFactor = lagFactor;
+                state.waveSlot = waveSlot;
 
                 boxStateMap.set(el, state);
                 nextBoxes.push(state);
@@ -694,54 +701,61 @@ function initKurmaMotion() {
 
         const computeBoxTarget = (b, sy, vh, maxScroll, isMobile, smoothVel) => {
             if (b.isHero) {
-                const hp = clamp(sy / Math.max(420, vh * 0.85), 0, 1);
-                const amp = (isMobile ? 16 : 32) * b.strength;
-                const targetY = hp * b.depth * amp + smoothVel * b.lagFactor * 0.42;
-                const targetScale = 1 - hp * (isMobile ? 0.014 : 0.025) * b.strength;
-                const targetOp = 1 - Math.max(0, hp - 0.72) * 0.5;
+                const hp = clamp(sy / Math.max(380, vh * 0.82), 0, 1);
+                const amp = (isMobile ? 24 : 34) * b.strength;
+                const targetY = hp * b.depth * amp + clamp(smoothVel * b.lagFactor * 0.45, -18, 18);
+                const targetScale = 1 - hp * (isMobile ? 0.032 : 0.03) * b.strength;
+                const targetOp = 1 - Math.max(0, hp - 0.68) * 0.48;
                 return { y: targetY, scale: targetScale, op: targetOp };
             }
 
             const elTop = b.baseTop - sy;
+            const bottomY = elTop + b.height;
             const elCenter = elTop + b.height * 0.5;
-            const p = clamp((elCenter - vh * 0.5) / (vh * 0.72), -1.35, 1.35);
+            const p = clamp((elCenter - vh * 0.5) / (vh * 0.68), -1.35, 1.35);
 
-            // 1. Continuous staggered multi-column architectural parallax glide
-            const parallaxAmp = (isMobile ? 12 : 22) * b.strength;
+            // 1. Continuous bidirectional architectural parallax (desktop multi-col + mobile wave)
+            const parallaxAmp = (isMobile ? 16 : 24) * b.strength;
             const parallaxY = p * b.depth * parallaxAmp;
 
-            // 2. Velvety C2-smooth entry rise from bottom edge (auto-settles near page bottom)
-            let entryY = 0;
-            let entryScale = 1;
-            let entryOp = 1;
-            const bottomRelease = clamp((maxScroll - sy) / 160, 0, 1);
-            const entryStart = vh * 0.70;
-            if (elTop > entryStart && bottomRelease > 0) {
-                const raw = clamp((elTop - entryStart) / (vh * 0.44), 0, 1) * bottomRelease;
+            // 2. Symmetrical iOS Bottom Entry/Exit (active when scrolling DOWN into view & UP out of bottom)
+            let bottomYOffset = 0;
+            let bottomScale = 1;
+            let bottomOp = 1;
+            const bottomRelease = clamp((maxScroll - sy) / 150, 0, 1);
+            const bottomZoneStart = vh * (isMobile ? 0.64 : 0.68);
+            if (elTop > bottomZoneStart && bottomRelease > 0) {
+                const raw = clamp((elTop - bottomZoneStart) / (vh * 0.44), 0, 1) * bottomRelease;
                 const eased = smootherstep(raw);
-                entryY = eased * (isMobile ? 28 : 44) * b.strength;
-                entryScale = 1 - eased * (isMobile ? 0.026 : 0.044) * b.strength;
-                entryOp = 1 - eased * 0.66;
+                bottomYOffset = eased * (isMobile ? 42 : 48) * b.strength;
+                bottomScale = 1 - eased * (isMobile ? 0.072 : 0.058) * b.strength;
+                bottomOp = 1 - eased * (isMobile ? 0.55 : 0.58);
             }
 
-            // 3. Soft top-edge settle when leaving viewport
-            let exitScale = 1;
-            let exitOp = 1;
-            const bottomY = elTop + b.height;
-            if (bottomY < vh * 0.22) {
-                const rawExit = clamp((vh * 0.22 - bottomY) / (vh * 0.36), 0, 1);
-                const exitEase = smootherstep(rawExit);
-                exitScale = 1 - exitEase * 0.02 * b.strength;
-                exitOp = 1 - exitEase * 0.12;
+            // 3. Symmetrical iOS Top Entry/Exit (active when scrolling UP back into view & DOWN out of top!)
+            let topYOffset = 0;
+            let topScale = 1;
+            let topOp = 1;
+            const topRelease = clamp(sy / 140, 0, 1);
+            const topZoneEnd = vh * (isMobile ? 0.36 : 0.32);
+            if (bottomY < topZoneEnd && topRelease > 0) {
+                const rawTop = clamp((topZoneEnd - bottomY) / (vh * 0.44), 0, 1) * topRelease;
+                const easedTop = smootherstep(rawTop);
+                topYOffset = -easedTop * (isMobile ? 38 : 42) * b.strength;
+                topScale = 1 - easedTop * (isMobile ? 0.068 : 0.052) * b.strength;
+                topOp = 1 - easedTop * (isMobile ? 0.48 : 0.46);
             }
 
-            // 4. Jitter-free elastic momentum follow derived strictly from smoothY gap
-            const momentumY = clamp(smoothVel * b.lagFactor * b.strength, -16, 16);
+            // 4. Bidirectional iOS Card-Stack Rubber-Band Momentum (flows smoothly both DOWN and UP!)
+            const maxMom = isMobile ? 22 : 20;
+            const momentumY = clamp(smoothVel * b.lagFactor * b.strength, -maxMom, maxMom);
+            // Tiny elastic breath scale proportional to scroll impulse (Apple Wallet / iOS stack feel)
+            const momentumScale = 1 - Math.min(0.018, Math.abs(smoothVel) * 0.00075 * b.strength);
 
             return {
-                y: parallaxY + entryY + momentumY,
-                scale: entryScale * exitScale,
-                op: Math.min(entryOp, exitOp),
+                y: parallaxY + bottomYOffset + topYOffset + momentumY,
+                scale: bottomScale * topScale * momentumScale,
+                op: Math.min(bottomOp, topOp),
             };
         };
 
@@ -753,12 +767,14 @@ function initKurmaMotion() {
             if (immediate) {
                 smoothY = targetScrollY;
             } else {
-                const scrollFollow = 1 - Math.exp(-9.2 * dt);
+                // Slightly tighter touch-tracking on mobile, velvety silk glide on desktop
+                const chaseRate = isMobile ? 10.6 : 8.6;
+                const scrollFollow = 1 - Math.exp(-chaseRate * dt);
                 smoothY += (targetScrollY - smoothY) * scrollFollow;
             }
 
             const scrollGap = targetScrollY - smoothY;
-            const smoothVel = immediate ? 0 : clamp(scrollGap * 0.14, -18, 18);
+            const smoothVel = immediate ? 0 : clamp(scrollGap * (isMobile ? 0.21 : 0.17), -24, 24);
 
             syncScrollChrome(smoothY);
 
@@ -913,6 +929,9 @@ function initKurmaMotion() {
         };
 
         window.addEventListener('resize', scheduleRemeasure, { passive: true });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', scheduleRemeasure, { passive: true });
+        }
         window.addEventListener('load', () => discoverAndMeasure(false), { once: true });
 
         if (mainStage && 'ResizeObserver' in window) {
