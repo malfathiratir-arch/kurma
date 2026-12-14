@@ -75,7 +75,7 @@
             }
             const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             let entered = false;
-            try { entered = sessionStorage.getItem('kurma_entered_v1') === '1'; } catch (e) {}
+            try { entered = sessionStorage.getItem('kurma_entered_v2') === '1'; } catch (e) {}
             const isHome = window.location.pathname === '/' || window.location.pathname === '';
             if (!reduced && (isHome || !entered)) {
                 document.documentElement.classList.add('kurma-intro-active');
@@ -93,70 +93,29 @@
     {{-- Top Specular Scroll Progress Hairline --}}
     <div id="kurma-scroll-progress" aria-hidden="true"></div>
 
-    {{-- Grand Cinematic Opening Curtain (Preloader) --}}
-    <div id="kurma-intro-curtain" aria-label="Animasi Pembuka Organisasi Kurma" role="status">
-        <img src="/media/makkah-hero.jpg" alt="" aria-hidden="true" class="kurma-intro-bg">
-        <div class="absolute inset-0 bg-gradient-to-b from-[#090604]/78 via-[#0B0704]/68 to-[#050302]/92"></div>
-
-        {{-- Subtle Architectural Islamic Octagram Hairline --}}
-        <svg class="kurma-intro-star" viewBox="0 0 200 200" fill="none" aria-hidden="true">
-            <rect x="42" y="42" width="116" height="116" stroke="#F3B34C" stroke-width="0.6" />
-            <rect x="42" y="42" width="116" height="116" transform="rotate(45 100 100)" stroke="#F3B34C" stroke-width="0.6" />
-            <circle cx="100" cy="100" r="82" stroke="#F3B34C" stroke-width="0.45" stroke-dasharray="2 4" />
-        </svg>
-
-        <div class="relative z-10 flex flex-col items-center text-center px-6 max-w-md w-full">
-            {{-- Liquid Glass Emblem Seal + Sweeping Gold Orbital Ring --}}
-            <div class="kurma-intro-emblem mb-7">
-                <svg class="kurma-intro-ring" viewBox="0 0 128 128" fill="none" aria-hidden="true">
-                    <circle cx="64" cy="64" r="58" stroke="rgba(255,228,185,0.16)" stroke-width="1.5" />
-                    <circle id="kurma-intro-ring-stroke" cx="64" cy="64" r="58" stroke="url(#kurmaRingGrad)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="364.42" stroke-dashoffset="364.42" />
-                    <defs>
-                        <linearGradient id="kurmaRingGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#D97706" />
-                            <stop offset="55%" stop-color="#F5CB76" />
-                            <stop offset="100%" stop-color="#FFF5DC" />
-                        </linearGradient>
-                    </defs>
-                </svg>
-                <div class="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-[#140D08]/90 p-2 border border-amber-400/35 flex items-center justify-center">
+    {{-- Minimal Editorial Opening Shutter (Lightweight & Architectural) --}}
+    <div id="kurma-intro-curtain" aria-label="Pembuka Organisasi Kurma" role="status">
+        <div class="relative z-10 flex flex-col items-center text-center px-6 max-w-sm w-full">
+            <div class="kurma-intro-mark flex items-center gap-3.5">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#140E0A] p-2 border border-amber-300/25 flex items-center justify-center shrink-0">
                     <img src="/media/logo-kurma.png" alt="{{ $orgName }}" class="w-full h-full object-contain">
                 </div>
+                <div class="text-left leading-tight">
+                    <p class="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
+                        {{ $orgName }}
+                    </p>
+                    <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-amber-300/80 mt-1">
+                        SMK Wikrama Bogor
+                    </p>
+                </div>
             </div>
 
-            {{-- Calligraphic Bismillah Masked Reveal --}}
-            <div class="overflow-hidden pb-1">
-                <p class="kurma-intro-bismillah font-arabic text-2xl sm:text-3xl text-amber-300 drop-shadow-[0_4px_20px_rgba(243,179,76,0.4)]">
-                    بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-                </p>
-            </div>
+            <div class="kurma-intro-rule w-40 h-px bg-gradient-to-r from-transparent via-amber-400/70 to-transparent mt-5"></div>
 
-            {{-- Brand Title & Subline --}}
-            <p class="kurma-intro-title font-display text-lg sm:text-2xl font-bold uppercase text-white mt-3">
-                {{ $orgName }}
+            <p class="kurma-intro-caption text-[11px] text-zinc-400 tracking-wide mt-3.5">
+                Masjid Al-Ikram &middot; Portal Kegiatan &amp; Pengajian
             </p>
-            <div class="overflow-hidden mt-1.5">
-                <p class="kurma-intro-sub font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-amber-200/75">
-                    Masjid Al-Ikram &middot; SMK Wikrama Bogor
-                </p>
-            </div>
-
-            {{-- Precision Progress Hairline + Counter --}}
-            <div class="w-48 sm:w-56 mt-7 space-y-2">
-                <div class="h-[2px] w-full rounded-full bg-white/12 overflow-hidden">
-                    <div id="kurma-intro-bar" class="h-full w-full origin-left scale-x-0 bg-gradient-to-r from-[#D97706] via-[#F3B34C] to-[#FFF4D6]"></div>
-                </div>
-                <div class="flex items-center justify-between font-mono text-[10px] text-amber-200/65">
-                    <span>MENYIAPKAN PORTAL</span>
-                    <span id="kurma-intro-pct" class="tabular-nums font-bold text-amber-300">00%</span>
-                </div>
-            </div>
         </div>
-
-        <button type="button" id="kurma-intro-skip"
-                class="absolute bottom-6 right-6 z-20 px-4 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.15] border border-white/15 text-[11px] font-semibold text-amber-200/80 hover:text-white transition-colors cursor-pointer">
-            Lewati &rarr;
-        </button>
     </div>
 
     {{-- Crisp Page-to-Page Silk Veil --}}
@@ -195,68 +154,68 @@
                     </div>
                 </a>
 
-                {{-- Centered Clean Capsule Navigation Tabs --}}
-                <nav class="hidden lg:flex items-center gap-1 p-1 rounded-full liquid-track">
+                {{-- Centered Clean Capsule Navigation Tabs with macOS Dock Hover Magnification --}}
+                <nav class="hidden lg:flex items-center gap-1 p-1 rounded-full liquid-track" data-dock data-dock-scale="1.18" data-dock-radius="140">
                     <a href="/"
-                       class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors {{ request()->is('/')
+                       class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold {{ request()->is('/')
                            ? 'bg-[#E07A16] text-white'
-                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.07]' }}">
+                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
                         Beranda
                     </a>
 
                     <a href="/pengajian"
-                       class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors {{ request()->is('pengajian')
+                       class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold {{ request()->is('pengajian')
                            ? 'bg-[#E07A16] text-white'
-                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.07]' }}">
+                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
                         Pengajian &amp; Denah
                     </a>
 
                     <a href="/terpal"
-                       class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors {{ request()->is('terpal')
+                       class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold {{ request()->is('terpal')
                            ? 'bg-[#E07A16] text-white'
-                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.07]' }}">
+                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
                         Gelar Terpal
                     </a>
 
                     <a href="/organisasi"
-                       class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors {{ request()->is('organisasi')
+                       class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold {{ request()->is('organisasi')
                            ? 'bg-[#E07A16] text-white'
-                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.07]' }}">
+                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
                         Struktur
                     </a>
 
                     <div class="relative" @mouseenter="layananOpen = true" @mouseleave="layananOpen = false">
                         <button type="button" @click="layananOpen = !layananOpen"
-                                class="px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer {{ $layananActive
+                                class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer {{ $layananActive
                                     ? 'bg-[#E07A16] text-white'
-                                    : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.07]' }}">
+                                    : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
                             Layanan
                             <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="layananOpen ? 'rotate-180' : ''"></i>
                         </button>
 
                         <div x-show="layananOpen" x-transition.opacity.duration.150ms style="display:none"
                              class="absolute left-0 mt-2.5 w-72 rounded-[24px] liquid-nav p-2 z-50">
-                            <a href="/piket" class="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10 transition-colors">
+                            <a href="/piket" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
                                 <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="clipboard-check" class="w-4 h-4"></i></div>
                                 <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Jadwal Piket Masjid</p><p class="text-[11px] text-zinc-400">Petugas kebersihan Al-Ikram</p></div>
                             </a>
-                            <a href="/absen" class="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10 transition-colors">
+                            <a href="/absen" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
                                 <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4"></i></div>
                                 <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Monitoring Absensi</p><p class="text-[11px] text-zinc-400">Rekap kehadiran siswa H1–H5</p></div>
                             </a>
-                            <a href="/uang-sumbangan" class="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10 transition-colors">
+                            <a href="/uang-sumbangan" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
                                 <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="hand-coins" class="w-4 h-4"></i></div>
                                 <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Kas Sumbangan</p><p class="text-[11px] text-zinc-400">Laporan infaq &amp; acara</p></div>
                             </a>
-                            <a href="/dakwah" class="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10 transition-colors">
+                            <a href="/dakwah" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
                                 <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="book-open-text" class="w-4 h-4"></i></div>
                                 <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Dakwah &amp; Al-Quran</p><p class="text-[11px] text-zinc-400">Mushaf 30 juz &amp; materi kajian</p></div>
                             </a>
-                            <a href="/galeri" class="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10 transition-colors">
+                            <a href="/galeri" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
                                 <div class="w-8 h-8 rounded-full bg-white/10 border border-white/15 text-zinc-200 flex items-center justify-center shrink-0"><i data-lucide="image" class="w-4 h-4"></i></div>
                                 <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Galeri Dokumentasi</p><p class="text-[11px] text-zinc-400">Arsip foto kegiatan</p></div>
                             </a>
-                            <a href="/aplikasi" class="flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10 transition-colors">
+                            <a href="/aplikasi" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
                                 <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0"><i data-lucide="smartphone" class="w-4 h-4"></i></div>
                                 <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Aplikasi HP (Android)</p><p class="text-[11px] text-zinc-400">Unduh APK resmi Kurma</p></div>
                             </a>

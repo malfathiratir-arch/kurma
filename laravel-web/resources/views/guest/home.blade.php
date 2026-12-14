@@ -59,20 +59,18 @@
          x-data="homeDashboard(@js($featuredPengajian), @js($pengajianList), @js($haramainScenes))">
 
     <div class="relative rounded-[28px] sm:rounded-[36px] overflow-hidden border border-white/15 bg-[#090706] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] sm:min-h-[580px] flex flex-col justify-between">
-        {{-- Full-bleed Crossfade Makkah & Madinah Photography with GPU Scroll Parallax --}}
-        <div class="absolute inset-0 pointer-events-none overflow-hidden" data-parallax="0.14">
-            <template x-for="(scene, i) in scenes" :key="i">
-                <img :src="scene.url" :alt="scene.location"
-                     x-show="idx === i"
-                     x-transition:enter="transition ease-out duration-1000"
-                     x-transition:enter-start="opacity-0 scale-105"
-                     x-transition:enter-end="opacity-100 scale-100"
-                     x-transition:leave="transition ease-in duration-700"
-                     x-transition:leave-start="opacity-100"
-                     x-transition:leave-end="opacity-0"
-                     class="absolute inset-0 w-full h-full object-cover object-center">
-            </template>
-        </div>
+        {{-- Full-bleed Crossfade Makkah & Madinah Photography (Lightweight GPU Composite) --}}
+        <template x-for="(scene, i) in scenes" :key="i">
+            <img :src="scene.url" :alt="scene.location"
+                 x-show="idx === i"
+                 x-transition:enter="transition ease-out duration-900"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="transition ease-in duration-600"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="absolute inset-0 w-full h-full object-cover object-center">
+        </template>
 
         {{-- Warm Sunset-Obsidian Scrim --}}
         <div class="absolute inset-0 bg-gradient-to-r from-[#0B0603]/82 via-[#120A05]/40 to-transparent"></div>
@@ -142,17 +140,17 @@
                         <p class="text-xs text-amber-100/80">Belum ditemukan pada jadwal aktif. Cek daftar lengkap di halaman Pengajian.</p>
                     </template>
 
-                    <div class="flex flex-wrap gap-2 pt-0.5">
-                        <a href="#denah-ruangan" class="k-btn-gold !py-2 !px-4 !text-xs">
+                    <div class="flex flex-wrap gap-2 pt-0.5" data-dock data-dock-scale="1.14" data-dock-radius="140">
+                        <a href="#denah-ruangan" class="kurma-dock-item k-btn-gold !py-2 !px-4 !text-xs">
                             <i data-lucide="box" class="w-3.5 h-3.5"></i> Buka Denah 2D / 3D
                         </a>
-                        <a href="/pengajian" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition-colors">
+                        <a href="/pengajian" class="kurma-dock-item inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold">
                             Semua Jadwal
                         </a>
-                        <a href="/organisasi" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition-colors">
+                        <a href="/organisasi" class="kurma-dock-item inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold">
                             Struktur
                         </a>
-                        <a href="/aplikasi" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/35 text-amber-200 text-xs font-semibold transition-colors">
+                        <a href="/aplikasi" class="kurma-dock-item inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-300/35 text-amber-200 text-xs font-semibold">
                             <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Unduh App HP
                         </a>
                     </div>
@@ -209,14 +207,14 @@
                 </div>
                 @endif
 
-                {{-- Responsive 2x2 Mobile / 4-col Desktop Makkah & Madinah Switcher --}}
-                <div class="glass-haram rounded-[22px] p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                {{-- Responsive 2x2 Mobile / 4-col Desktop Makkah & Madinah Switcher with Dock Magnification --}}
+                <div class="glass-haram rounded-[22px] p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5" data-dock data-dock-scale="1.15" data-dock-radius="150">
                     <template x-for="(scene, i) in scenes.slice(0, 4)" :key="i">
                         <button type="button" @click="idx = i"
                                 :class="idx === i
-                                    ? 'ring-2 ring-amber-300 border-transparent opacity-100 scale-[1.02]'
-                                    : 'border-white/20 opacity-75 hover:opacity-100'"
-                                class="relative h-12 sm:h-13 rounded-2xl overflow-hidden border transition-all cursor-pointer text-left group">
+                                    ? 'ring-2 ring-amber-300 border-transparent opacity-100'
+                                    : 'border-white/20 opacity-80 hover:opacity-100'"
+                                class="kurma-dock-item relative h-12 sm:h-13 rounded-2xl overflow-hidden border cursor-pointer text-left group">
                             <img :src="scene.url" :alt="scene.label" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                             <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"></div>
                             <span class="absolute bottom-1 left-1.5 right-1 text-[9px] font-bold text-white truncate" x-text="scene.label"></span>

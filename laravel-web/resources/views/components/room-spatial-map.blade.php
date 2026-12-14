@@ -15,23 +15,23 @@
             </div>
         </div>
 
-        {{-- Mode Switcher --}}
-        <div class="grid grid-cols-3 sm:inline-flex p-1 rounded-full liquid-track w-full lg:w-auto">
+        {{-- Mode Switcher with Dock Hover Magnification --}}
+        <div class="grid grid-cols-3 sm:inline-flex p-1 rounded-full liquid-track w-full lg:w-auto" data-dock data-dock-scale="1.15" data-dock-radius="120">
             <button type="button" @click="mode = '2d'"
                     :class="mode === '2d' ? 'bg-[#E07A16] text-white' : 'text-[#4A382B] dark:text-zinc-300 hover:bg-white/10'"
-                    class="px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                    class="kurma-dock-item px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer">
                 <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>2D Denah</span>
             </button>
             <button type="button" @click="mode = '3d'"
                     :class="mode === '3d' ? 'bg-[#E07A16] text-white' : 'text-[#4A382B] dark:text-zinc-300 hover:bg-white/10'"
-                    class="px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                    class="kurma-dock-item px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer">
                 <i data-lucide="box" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>3D Gedung</span>
             </button>
             <button type="button" @click="mode = 'list'"
                     :class="mode === 'list' ? 'bg-[#E07A16] text-white' : 'text-[#4A382B] dark:text-zinc-300 hover:bg-white/10'"
-                    class="px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+                    class="kurma-dock-item px-3.5 sm:px-4 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer">
                 <i data-lucide="list" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>Tabel</span>
             </button>
@@ -46,16 +46,16 @@
                    class="k-input pl-10 !py-2 text-xs">
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-1.5" data-dock data-dock-scale="1.15" data-dock-radius="125">
             <button type="button" @click="floorFilter = 'Semua'"
                     :class="floorFilter === 'Semua' ? 'bg-[#E07A16] text-white' : 'bg-white/60 dark:bg-white/[0.06] text-[#3F2E22] dark:text-zinc-300 border border-white/10'"
-                    class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer">
+                    class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer">
                 Semua Lantai
             </button>
             <template x-for="fl in availableFloors" :key="fl">
                 <button type="button" @click="floorFilter = fl"
                         :class="floorFilter === fl ? 'bg-[#E07A16] text-white' : 'bg-white/60 dark:bg-white/[0.06] text-[#3F2E22] dark:text-zinc-300 border border-white/10'"
-                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer"
+                        class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
                         x-text="fl"></button>
             </template>
         </div>
@@ -90,11 +90,11 @@
                         <button type="button" @click="activeRoom = rm"
                                 :class="[
                                     isMatch(rm)
-                                        ? 'ring-2 ring-amber-300 bg-gradient-to-br from-amber-500/25 via-orange-600/18 to-black/35 border-amber-300/65 shadow-[inset_0_1.5px_0_rgba(255,250,240,0.48),0_14px_30px_-14px_rgba(245,158,11,0.5)] -translate-y-0.5'
-                                        : 'surface-muted hover:-translate-y-0.5 hover:border-amber-300/45',
+                                        ? 'ring-2 ring-amber-300 bg-gradient-to-br from-amber-500/25 via-orange-600/18 to-black/35 border-amber-300/65 shadow-[inset_0_1.5px_0_rgba(255,250,240,0.48),0_14px_30px_-14px_rgba(245,158,11,0.5)]'
+                                        : 'surface-muted',
                                     query.trim() && !isMatch(rm) ? 'opacity-30' : 'opacity-100'
                                 ]"
-                                class="group relative rounded-[24px] border p-4 text-left transition-all duration-200 cursor-pointer flex flex-col justify-between gap-3">
+                                class="kurma-room-card group relative rounded-[24px] border p-4 text-left cursor-pointer flex flex-col justify-between gap-3">
                             {{-- Top Bar with Architectural Room Badge --}}
                             <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-black/5 dark:border-white/10">
                                 <span :class="isMatch(rm) ? 'bg-[#E07A16] text-white' : 'bg-[#1A120C] dark:bg-white/10 text-white dark:text-amber-300'"

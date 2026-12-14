@@ -147,7 +147,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
             @forelse($byDiv['anggota'] as $a)
                 <div x-show="!searchAnggota.trim() || @js(strtolower(($a['nama'] ?? '') . ' ' . ($a['kelas'] ?? '') . ' ' . ($a['jabatan'] ?? ''))).includes(searchAnggota.trim().toLowerCase())"
-                     class="surface-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-orange-400 transition-colors">
+                     class="kurma-hover-card surface-card p-4 flex flex-col items-center text-center gap-2.5 hover:border-orange-400">
                     @if(!empty($a['foto']))
                         <img src="{{ $a['foto'] }}" alt="{{ $a['nama'] }}" class="w-14 h-14 rounded-full object-cover">
                     @else

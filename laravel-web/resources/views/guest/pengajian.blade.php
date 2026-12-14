@@ -12,11 +12,11 @@
         </div>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <div class="inline-flex flex-wrap p-1 rounded-xl liquid-track">
+            <div class="inline-flex flex-wrap p-1 rounded-xl liquid-track" data-dock data-dock-scale="1.15" data-dock-radius="120">
                 <template x-for="st in [{k:'all',l:'Semua'},{k:'upcoming',l:'Akan Datang'},{k:'ongoing',l:'Berlangsung'},{k:'selesai',l:'Selesai'}]" :key="st.k">
                     <button type="button" @click="statusFilter = st.k"
                             :class="statusFilter === st.k ? 'bg-[#E07A16] font-bold text-white' : 'text-[#4A382B] dark:text-zinc-300'"
-                            class="px-3 py-1.5 rounded-lg text-xs cursor-pointer transition-colors" x-text="st.l"></button>
+                            class="kurma-dock-item px-3 py-1.5 rounded-lg text-xs cursor-pointer" x-text="st.l"></button>
                 </template>
             </div>
             <div class="relative sm:w-64">
@@ -40,7 +40,7 @@
                             :class="selected?.id === p.id
                                 ? 'bg-amber-500/18 text-white border-[#E07A16]'
                                 : 'surface-card hover:border-amber-400/40'"
-                            class="w-full text-left p-4 rounded-xl border transition-colors cursor-pointer">
+                            class="kurma-hover-card w-full text-left p-4 rounded-xl border cursor-pointer">
                         <div class="flex items-center justify-between gap-2 mb-2">
                             <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded border"
                                   :class="selected?.id === p.id ? 'bg-white/20 border-white/30 text-amber-100' : statusClass(p.status)"
