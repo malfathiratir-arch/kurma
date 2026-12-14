@@ -118,6 +118,9 @@ function initKurmaMotion() {
             const fn = onStageEnterCallbacks.shift();
             if (typeof fn === 'function') fn();
         }
+        setTimeout(() => {
+            document.documentElement.classList.remove('kurma-hero-armed');
+        }, 1150);
     };
 
     if (curtain && document.documentElement.classList.contains('kurma-intro-active')) {
@@ -132,21 +135,22 @@ function initKurmaMotion() {
             }
             curtain.classList.add('is-leaving');
             document.documentElement.classList.remove('kurma-intro-active');
-            // Handoff to Hero kinetic choreography right as the split shutters begin parting
-            setTimeout(triggerStageEnter, 110);
+            // Immediate handoff to Hero kinetic choreography right as the split shutters begin parting
+            triggerStageEnter();
             setTimeout(() => {
+                curtain.classList.remove('is-leaving');
                 curtain.style.display = 'none';
-            }, 760);
+            }, 720);
         };
 
         curtain.addEventListener('click', dismissCurtain, { once: true });
-        setTimeout(dismissCurtain, 980);
-        setTimeout(dismissCurtain, 2300);
+        setTimeout(dismissCurtain, 760);
+        setTimeout(dismissCurtain, 2000);
     } else {
         requestAnimationFrame(triggerStageEnter);
     }
     // Failsafe so Hero content is always visible even in throttled background tabs
-    setTimeout(triggerStageEnter, 2400);
+    setTimeout(triggerStageEnter, 1900);
 
     // 2. Silky Scroll UI Sync (Top Progress, Navbar Morph & Back-to-Top)
     const ringCircumference = 125.66;
@@ -395,41 +399,66 @@ function initKurmaMotion() {
         );
     }
 
-    // 4E. Editorial Masked Section Title Reveals & Tactile Rolling Metric Counters
+    // 4E. Editorial Section Title Reveals (Parent-Observed) & Tactile Rolling Metric Counters
     if (!prefersReduced && 'IntersectionObserver' in window) {
-        const titleTargets = [];
-        document.querySelectorAll('main .glass-title-band').forEach((band) => {
+        const titleBands = Array.from(document.querySelectorAll('main .glass-title-band'));
+        titleBands.forEach((band) => {
             const items = band.querySelectorAll('h1, h2, p');
+            if (items.length === 0) return;
+            band.classList.add('kurma-title-armed');
             items.forEach((el, idx) => {
                 el.classList.add('kurma-title-target');
-                el.style.setProperty('--title-delay', `${Math.min(idx, 3) * 85}ms`);
-                titleTargets.push(el);
+                el.style.setProperty('--title-delay', `${Math.min(idx, 3) * 75}ms`);
             });
         });
 
-        if (titleTargets.length > 0) {
+        const revealBand = (band) => band.classList.add('is-title-revealed');
+
+        if (titleBands.length > 0) {
             const titleObs = new IntersectionObserver(
                 (entries) => {
                     entries.forEach((entry) => {
                         if (entry.isIntersecting) {
-                            entry.target.classList.add('is-revealed');
+                            revealBand(entry.target);
                             titleObs.unobserve(entry.target);
                         }
                     });
                 },
-                { threshold: 0.12, rootMargin: '0px 0px -24px 0px' }
+                { threshold: 0.01, rootMargin: '80px 0px 40px 0px' }
             );
-            titleTargets.forEach((el) => titleObs.observe(el));
+
+            titleBands.forEach((band) => {
+                const rect = band.getBoundingClientRect();
+                if (rect.top < window.innerHeight * 0.98) {
+                    if (stageEntered) {
+                        requestAnimationFrame(() => revealBand(band));
+                    } else {
+                        onStageEnterCallbacks.push(() => revealBand(band));
+                    }
+                } else {
+                    titleObs.observe(band);
+                }
+            });
+
+            // Failsafe: ensure any band currently in/above viewport can never stay hidden
+            setTimeout(() => {
+                titleBands.forEach((band) => {
+                    if (band.getBoundingClientRect().top < window.innerHeight * 1.1) {
+                        revealBand(band);
+                    }
+                });
+            }, 1600);
         }
 
         const countEls = Array.from(document.querySelectorAll('[data-countup]'));
         if (countEls.length > 0) {
             const animateCount = (el) => {
                 const target = parseInt(el.getAttribute('data-countup') || '0', 10);
-                if (!Number.isFinite(target) || target <= 0) return;
+                // Keep tiny single-digit counts (< 5) crisp & immediate so they never flash "0"
+                if (!Number.isFinite(target) || target < 5) return;
                 const fmt = el.getAttribute('data-countup-format') || 'int';
-                const startVal = target >= 10 ? Math.floor(target * 0.42) : 0;
-                const duration = target >= 1000 ? 880 : 680;
+                const startVal = Math.floor(target * 0.45);
+                const duration = target >= 1000 ? 820 : 620;
                 const startTime = performance.now();
 
                 const formatVal = (v) =>
@@ -458,7 +487,7 @@ function initKurmaMotion() {
                             }
                         });
                     },
-                    { threshold: 0.25 }
+                    { threshold: 0.15 }
                 );
                 countEls.forEach((el) => countObs.observe(el));
             };
@@ -466,7 +495,7 @@ function initKurmaMotion() {
             if (stageEntered) {
                 startCountObserver();
             } else {
-                onStageEnterCallbacks.push(() => setTimeout(startCountObserver, 260));
+                onStageEnterCallbacks.push(() => setTimeout(startCountObserver, 180));
             }
         }
     }
