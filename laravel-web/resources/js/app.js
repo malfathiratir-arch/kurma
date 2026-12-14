@@ -107,7 +107,19 @@ function initKurmaMotion() {
         if (veil) veil.classList.remove('is-active');
     });
 
-    // 1. Minimal Editorial Opening Shutter (~950ms, zero AI spinner)
+    // 1. Bespoke Two-Leaf Architectural Opening Shutter + Choreographed Hero Entrance
+    let stageEntered = false;
+    const onStageEnterCallbacks = [];
+    const triggerStageEnter = () => {
+        if (stageEntered) return;
+        stageEntered = true;
+        document.documentElement.classList.add('kurma-stage-entered');
+        while (onStageEnterCallbacks.length > 0) {
+            const fn = onStageEnterCallbacks.shift();
+            if (typeof fn === 'function') fn();
+        }
+    };
+
     if (curtain && document.documentElement.classList.contains('kurma-intro-active')) {
         let dismissed = false;
         const dismissCurtain = () => {
@@ -120,15 +132,21 @@ function initKurmaMotion() {
             }
             curtain.classList.add('is-leaving');
             document.documentElement.classList.remove('kurma-intro-active');
+            // Handoff to Hero kinetic choreography right as the split shutters begin parting
+            setTimeout(triggerStageEnter, 110);
             setTimeout(() => {
                 curtain.style.display = 'none';
-            }, 600);
+            }, 760);
         };
 
         curtain.addEventListener('click', dismissCurtain, { once: true });
-        setTimeout(dismissCurtain, 920);
-        setTimeout(dismissCurtain, 2200);
+        setTimeout(dismissCurtain, 980);
+        setTimeout(dismissCurtain, 2300);
+    } else {
+        requestAnimationFrame(triggerStageEnter);
     }
+    // Failsafe so Hero content is always visible even in throttled background tabs
+    setTimeout(triggerStageEnter, 2400);
 
     // 2. Silky Scroll UI Sync (Top Progress, Navbar Morph & Back-to-Top)
     const ringCircumference = 125.66;
@@ -213,7 +231,7 @@ function initKurmaMotion() {
             veil.classList.add('is-active');
             setTimeout(() => {
                 window.location.href = dest.href;
-            }, 160);
+            }, 220);
         } catch {
             // Ignore malformed URLs
         }
@@ -262,6 +280,195 @@ function initKurmaMotion() {
 
             dock.addEventListener('pointerleave', resetDock);
         });
+
+        // 4B. Fluid Sliding Frosted Glass Pill Inside Top Navigation Bar
+        const glideNav = document.querySelector('[data-nav-glide]');
+        const glidePill = glideNav?.querySelector('.kurma-nav-glide');
+        if (glideNav && glidePill) {
+            const glideTargets = Array.from(glideNav.querySelectorAll('.kurma-dock-item'));
+            const getOffsetInNav = (el) => {
+                let x = 0;
+                let cur = el;
+                while (cur && cur !== glideNav) {
+                    x += cur.offsetLeft;
+                    cur = cur.offsetParent;
+                }
+                return x;
+            };
+            const movePill = (target) => {
+                const x = getOffsetInNav(target);
+                glidePill.style.width = `${target.offsetWidth}px`;
+                glidePill.style.transform = `translate3d(${x}px, 0, 0)`;
+                glidePill.classList.add('is-visible');
+            };
+            glideTargets.forEach((el) => {
+                el.addEventListener('pointerenter', () => movePill(el));
+                el.addEventListener('focus', () => movePill(el));
+            });
+            glideNav.addEventListener('pointerleave', () => {
+                glidePill.classList.remove('is-visible');
+            });
+        }
+
+        // 4C. Zero-Recalc Physical Optical Glass Cursor Reflection (Lazy Empty Leaf Layer)
+        const glintSelector = '.kurma-room-card, main a.surface-card, main section .grid > a.relative, main .kurma-hover-card, main .glass-haram[data-scroll-hero]';
+        let activeGlintCard = null;
+        let activeGlintWrap = null;
+        let activeGlintSpot = null;
+
+        const ensureGlintLayer = (card) => {
+            let wrap = card.querySelector(':scope > .kurma-glint-wrap');
+            if (!wrap) {
+                wrap = document.createElement('span');
+                wrap.className = 'kurma-glint-wrap';
+                wrap.setAttribute('aria-hidden', 'true');
+                const spot = document.createElement('span');
+                spot.className = 'kurma-glint-spot';
+                wrap.appendChild(spot);
+                card.appendChild(wrap);
+            }
+            return { wrap, spot: wrap.firstElementChild };
+        };
+
+        document.addEventListener(
+            'pointermove',
+            (ev) => {
+                const card = ev.target && ev.target.closest ? ev.target.closest(glintSelector) : null;
+                if (card !== activeGlintCard) {
+                    if (activeGlintWrap) activeGlintWrap.classList.remove('is-lit');
+                    activeGlintCard = card;
+                    if (card && !card.closest('.fixed, #kurma-intro-curtain, [x-show*="mode === \'3d\'"]')) {
+                        const layer = ensureGlintLayer(card);
+                        activeGlintWrap = layer.wrap;
+                        activeGlintSpot = layer.spot;
+                        activeGlintWrap.classList.add('is-lit');
+                    } else {
+                        activeGlintWrap = null;
+                        activeGlintSpot = null;
+                    }
+                }
+                if (activeGlintCard && activeGlintSpot) {
+                    const rect = activeGlintCard.getBoundingClientRect();
+                    const x = ev.clientX - rect.left;
+                    const y = ev.clientY - rect.top;
+                    activeGlintSpot.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+                }
+            },
+            { passive: true }
+        );
+
+        document.addEventListener('pointerleave', () => {
+            if (activeGlintWrap) activeGlintWrap.classList.remove('is-lit');
+            activeGlintCard = null;
+            activeGlintWrap = null;
+            activeGlintSpot = null;
+        });
+
+        // 4D. Precision Magnetic Capsule Buttons (Excludes dock items so zero conflict)
+        const magSelector = '.k-btn-primary:not(.kurma-dock-item), .k-btn-gold:not(.kurma-dock-item), .k-btn-secondary:not(.kurma-dock-item)';
+        let activeMagBtn = null;
+
+        document.addEventListener(
+            'pointermove',
+            (ev) => {
+                const btn = ev.target && ev.target.closest ? ev.target.closest(magSelector) : null;
+                if (btn !== activeMagBtn) {
+                    if (activeMagBtn) {
+                        activeMagBtn.classList.remove('kurma-magnetic-active');
+                        activeMagBtn.style.translate = '';
+                    }
+                    activeMagBtn = btn;
+                    if (activeMagBtn) {
+                        activeMagBtn.classList.add('kurma-magnetic-active');
+                    }
+                }
+                if (activeMagBtn && !activeMagBtn.disabled) {
+                    const rect = activeMagBtn.getBoundingClientRect();
+                    const dx = (ev.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+                    const dy = (ev.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+                    const mx = Math.max(-1, Math.min(1, dx)) * 4.5;
+                    const my = Math.max(-1, Math.min(1, dy)) * 3.2 - 1.5;
+                    activeMagBtn.style.translate = `${mx.toFixed(2)}px ${my.toFixed(2)}px`;
+                }
+            },
+            { passive: true }
+        );
+    }
+
+    // 4E. Editorial Masked Section Title Reveals & Tactile Rolling Metric Counters
+    if (!prefersReduced && 'IntersectionObserver' in window) {
+        const titleTargets = [];
+        document.querySelectorAll('main .glass-title-band').forEach((band) => {
+            const items = band.querySelectorAll('h1, h2, p');
+            items.forEach((el, idx) => {
+                el.classList.add('kurma-title-target');
+                el.style.setProperty('--title-delay', `${Math.min(idx, 3) * 85}ms`);
+                titleTargets.push(el);
+            });
+        });
+
+        if (titleTargets.length > 0) {
+            const titleObs = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-revealed');
+                            titleObs.unobserve(entry.target);
+                        }
+                    });
+                },
+                { threshold: 0.12, rootMargin: '0px 0px -24px 0px' }
+            );
+            titleTargets.forEach((el) => titleObs.observe(el));
+        }
+
+        const countEls = Array.from(document.querySelectorAll('[data-countup]'));
+        if (countEls.length > 0) {
+            const animateCount = (el) => {
+                const target = parseInt(el.getAttribute('data-countup') || '0', 10);
+                if (!Number.isFinite(target) || target <= 0) return;
+                const fmt = el.getAttribute('data-countup-format') || 'int';
+                const startVal = target >= 10 ? Math.floor(target * 0.42) : 0;
+                const duration = target >= 1000 ? 880 : 680;
+                const startTime = performance.now();
+
+                const formatVal = (v) =>
+                    fmt === 'rupiah' ? 'Rp ' + Math.round(v).toLocaleString('id-ID') : String(Math.round(v));
+
+                const step = (now) => {
+                    const t = Math.min(1, (now - startTime) / duration);
+                    const eased = 1 - Math.pow(1 - t, 4);
+                    el.textContent = formatVal(startVal + (target - startVal) * eased);
+                    if (t < 1) {
+                        requestAnimationFrame(step);
+                    } else {
+                        el.textContent = formatVal(target);
+                    }
+                };
+                requestAnimationFrame(step);
+            };
+
+            const startCountObserver = () => {
+                const countObs = new IntersectionObserver(
+                    (entries) => {
+                        entries.forEach((entry) => {
+                            if (entry.isIntersecting) {
+                                animateCount(entry.target);
+                                countObs.unobserve(entry.target);
+                            }
+                        });
+                    },
+                    { threshold: 0.25 }
+                );
+                countEls.forEach((el) => countObs.observe(el));
+            };
+
+            if (stageEntered) {
+                startCountObserver();
+            } else {
+                onStageEnterCallbacks.push(() => setTimeout(startCountObserver, 260));
+            }
+        }
     }
 
     // 5. Ultra-Smooth Frame-Rate-Independent Scroll Box Motion (Zero Subtree Recalc, Zero Idle CPU)

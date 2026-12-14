@@ -363,7 +363,8 @@
 }
 
 /* ==========================================================================
-   ULTRA-LIGHTWEIGHT EDITORIAL OPENING, SILK LINK VEIL & HOVER MAGNIFICATION
+   BESPOKE ARCHITECTURAL SPLIT-SHUTTER OPENING, PAGE TURN & HERO CHOREOGRAPHY
+   100% Human-Crafted Editorial Motion — Zero AI Neon / Spinner / Clichés
    ========================================================================== */
 
 /* Top Reading Progress Hairline */
@@ -376,11 +377,11 @@
     z-index: 95;
     transform-origin: 0% 50%;
     transform: scaleX(0);
-    background: linear-gradient(90deg, #C2600A 0%, #E89328 55%, #F5CB76 100%);
+    background: linear-gradient(90deg, #B85A0B 0%, #E5922E 58%, #F4CA74 100%);
     pointer-events: none;
 }
 
-/* Minimal Architectural Editorial Opening Shutter (Zero AI Spinner / Zero Cliché) */
+/* Two-Leaf Split Obsidian Architectural Shutter */
 #kurma-intro-curtain {
     position: fixed;
     inset: 0;
@@ -388,8 +389,8 @@
     display: none;
     align-items: center;
     justify-content: center;
-    background-color: #0B0907;
-    transform: translate3d(0, 0, 0);
+    overflow: hidden;
+    background: transparent;
 }
 
 html.kurma-intro-active #kurma-intro-curtain {
@@ -400,20 +401,92 @@ html.kurma-intro-active {
     overflow: hidden;
 }
 
-#kurma-intro-curtain.is-leaving {
-    pointer-events: none;
-    transform: translate3d(0, -100%, 0);
-    transition: transform 560ms cubic-bezier(0.76, 0, 0.24, 1);
+.kurma-shutter-leaf {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 50.5%;
+    background-color: #090705;
+    will-change: transform;
+    transform: translate3d(0, 0, 0);
+    transition: transform 680ms cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-@keyframes kurmaFadeRise {
+.kurma-shutter-top {
+    top: 0;
+    border-bottom: 1px solid rgba(216, 163, 86, 0.22);
+}
+
+.kurma-shutter-bottom {
+    bottom: 0;
+    border-top: 1px solid rgba(216, 163, 86, 0.16);
+}
+
+.kurma-shutter-seam {
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    top: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent 0%, rgba(226, 174, 96, 0.55) 50%, transparent 100%);
+    transform: scaleX(0);
+    opacity: 0;
+    z-index: 5;
+    pointer-events: none;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+}
+
+.kurma-intro-lockup {
+    transition: opacity 260ms cubic-bezier(0.4, 0, 0.2, 1), transform 340ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+#kurma-intro-curtain.is-leaving {
+    pointer-events: none;
+}
+
+#kurma-intro-curtain.is-leaving .kurma-intro-lockup {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.985);
+}
+
+#kurma-intro-curtain.is-leaving .kurma-shutter-seam {
+    transform: scaleX(1);
+    opacity: 0;
+}
+
+#kurma-intro-curtain.is-leaving .kurma-shutter-top {
+    transform: translate3d(0, -103%, 0);
+}
+
+#kurma-intro-curtain.is-leaving .kurma-shutter-bottom {
+    transform: translate3d(0, 103%, 0);
+}
+
+/* Typographic Baseline Clip Reveal */
+.kurma-clip {
+    overflow: hidden;
+    padding-bottom: 0.06em;
+}
+
+@keyframes kurmaClipUp {
     0% {
         opacity: 0;
-        transform: translate3d(0, 14px, 0);
+        transform: translate3d(0, 112%, 0);
     }
     100% {
         opacity: 1;
         transform: translate3d(0, 0, 0);
+    }
+}
+
+@keyframes kurmaEmblemSettle {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.92);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
     }
 }
 
@@ -428,60 +501,157 @@ html.kurma-intro-active {
     }
 }
 
-.kurma-intro-mark {
-    animation: kurmaFadeRise 420ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+.kurma-intro-emblem {
+    animation: kurmaEmblemSettle 500ms cubic-bezier(0.19, 1, 0.22, 1) 40ms both;
+}
+
+.kurma-clip-in {
+    will-change: transform, opacity;
+}
+
+.kurma-intro-d1 {
+    animation: kurmaClipUp 520ms cubic-bezier(0.19, 1, 0.22, 1) 90ms both;
+}
+
+.kurma-intro-d2 {
+    animation: kurmaClipUp 520ms cubic-bezier(0.19, 1, 0.22, 1) 170ms both;
 }
 
 .kurma-intro-rule {
     transform-origin: center;
-    animation: kurmaRuleSweep 520ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+    animation: kurmaRuleSweep 560ms cubic-bezier(0.19, 1, 0.22, 1) 210ms both;
 }
 
-.kurma-intro-caption {
-    animation: kurmaFadeRise 420ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+.kurma-intro-d3 {
+    animation: kurmaClipUp 520ms cubic-bezier(0.19, 1, 0.22, 1) 290ms both;
 }
 
-/* Main Stage Subtle Settle */
-#kurma-main-stage {
-    transition: transform 540ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+/* Hand-Choreographed Hero Entrance (Triggers right as shutters part!) */
+html.kurma-hero-armed [data-hero-enter] {
+    opacity: 0;
+    translate: 0 22px;
+    transition:
+        opacity 680ms cubic-bezier(0.19, 1, 0.22, 1),
+        translate 760ms cubic-bezier(0.19, 1, 0.22, 1);
 }
 
-html.kurma-intro-active #kurma-main-stage {
-    opacity: 0.65;
-    transform: translate3d(0, 14px, 0);
+html.kurma-hero-armed [data-hero-enter="0"] { transition-delay: 80ms; }
+html.kurma-hero-armed [data-hero-enter="1"] { transition-delay: 130ms; }
+html.kurma-hero-armed [data-hero-enter="2"] { transition-delay: 200ms; }
+html.kurma-hero-armed [data-hero-enter="3"] { transition-delay: 270ms; }
+html.kurma-hero-armed [data-hero-enter="4"] { transition-delay: 340ms; }
+html.kurma-hero-armed [data-hero-enter="5"] { transition-delay: 420ms; }
+
+html.kurma-hero-armed.kurma-stage-entered [data-hero-enter] {
+    opacity: 1;
+    translate: 0 0;
 }
 
-/* Featherweight Link-to-Link Page Transition Veil (No heavy blur!) */
+/* Subtle Optical Lens Settle on Hero Photography */
+html.kurma-hero-armed .kurma-hero-photo {
+    scale: 1.06;
+    transition: scale 1150ms cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+html.kurma-hero-armed.kurma-stage-entered .kurma-hero-photo {
+    scale: 1;
+}
+
+/* Architectural Bottom-Up Obsidian Curtain Page Turn */
 #kurma-page-veil {
     position: fixed;
     inset: 0;
     z-index: 115;
     pointer-events: none;
-    opacity: 0;
-    background-color: #0B0907;
-    transition: opacity 170ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-#kurma-page-veil::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2.5px;
-    background: linear-gradient(90deg, #D97706, #F5CB76, #FFF5DC);
-    transform-origin: left;
-    transform: scaleX(0);
-    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    background-color: #090705;
+    border-top: 1px solid rgba(226, 174, 96, 0.48);
+    transform: translate3d(0, 102%, 0);
+    transition: transform 240ms cubic-bezier(0.77, 0, 0.175, 1);
+    will-change: transform;
 }
 
 #kurma-page-veil.is-active {
-    opacity: 0.78;
     pointer-events: auto;
+    transform: translate3d(0, 0, 0);
 }
 
-#kurma-page-veil.is-active::before {
-    transform: scaleX(0.88);
+/* Editorial Masked Section Title Reveal (.glass-title-band) */
+html.kurma-motion-ready .kurma-title-target {
+    clip-path: inset(0 0 100% 0);
+    translate: 0 14px;
+    opacity: 0.01;
+    transition:
+        clip-path 680ms cubic-bezier(0.19, 1, 0.22, 1) var(--title-delay, 0ms),
+        translate 680ms cubic-bezier(0.19, 1, 0.22, 1) var(--title-delay, 0ms),
+        opacity 420ms ease var(--title-delay, 0ms);
+}
+
+html.kurma-motion-ready .kurma-title-target.is-revealed {
+    clip-path: inset(0 0 0% 0);
+    translate: 0 0;
+    opacity: 1;
+}
+
+/* Zero-Recalc Physical Optical Glass Cursor Reflection (Empty Leaf Layer) */
+.kurma-glint-wrap {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 280ms ease;
+}
+
+.kurma-glint-wrap.is-lit {
+    opacity: 1;
+}
+
+.kurma-glint-spot {
+    position: absolute;
+    width: 340px;
+    height: 340px;
+    top: -170px;
+    left: -170px;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: radial-gradient(
+        circle,
+        rgba(255, 242, 218, 0.14) 0%,
+        rgba(243, 179, 76, 0.055) 36%,
+        transparent 70%
+    );
+    will-change: transform;
+}
+
+/* Sliding Frosted Glass Pill Inside Top Navigation Bar */
+.kurma-nav-glide {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 0;
+    border-radius: 9999px;
+    background: rgba(255, 248, 236, 0.58);
+    border: 1px solid rgba(180, 120, 45, 0.16);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 0;
+    transform: translate3d(0, 0, 0);
+    transition:
+        transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 300ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 200ms ease;
+}
+
+.dark .kurma-nav-glide {
+    background: rgba(255, 244, 224, 0.11);
+    border: 1px solid rgba(255, 228, 185, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 250, 240, 0.16);
+}
+
+.kurma-nav-glide.is-visible {
+    opacity: 1;
 }
 
 /* ==========================================================================
@@ -553,12 +723,36 @@ html.kurma-motion-ready [data-scroll-media] {
         z-index: var(--dock-z, 1);
     }
 
-    /* Buttons gently enlarge when mouse passes over */
+    /* Precision Magnetic Capsule Buttons (scale via individual property, magnetic pull via translate) */
+    .k-btn-primary,
+    .k-btn-gold,
+    .k-btn-secondary {
+        scale: 1;
+        translate: 0 0;
+        transition:
+            scale 240ms cubic-bezier(0.22, 1, 0.36, 1),
+            translate 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            filter 150ms ease,
+            box-shadow 240ms ease,
+            border-color 150ms ease,
+            background 150ms ease;
+    }
+
     .k-btn-primary:hover,
     .k-btn-gold:hover,
     .k-btn-secondary:hover {
-        transform: translate3d(0, -1.5px, 0) scale(1.065);
+        scale: 1.065;
         filter: brightness(1.06);
+    }
+
+    .k-btn-primary.kurma-magnetic-active,
+    .k-btn-gold.kurma-magnetic-active,
+    .k-btn-secondary.kurma-magnetic-active {
+        transition:
+            scale 240ms cubic-bezier(0.22, 1, 0.36, 1),
+            translate 90ms linear,
+            filter 150ms ease,
+            box-shadow 240ms ease;
     }
 
     /* Interactive Cards, Bento Spotlights, Metric Tiles, Struktur & Room Cards */
@@ -626,9 +820,15 @@ html.kurma-motion-ready [data-scroll-media] {
     }
 
     html.kurma-motion-ready [data-scroll-box],
-    html.kurma-motion-ready [data-scroll-media] {
+    html.kurma-motion-ready [data-scroll-media],
+    html.kurma-hero-armed [data-hero-enter],
+    html.kurma-hero-armed .kurma-hero-photo,
+    html.kurma-motion-ready .kurma-title-target {
         opacity: 1 !important;
         transform: none !important;
+        translate: none !important;
+        scale: none !important;
+        clip-path: none !important;
         transition: none !important;
     }
 }

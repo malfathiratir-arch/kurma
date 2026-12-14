@@ -77,8 +77,11 @@
             let entered = false;
             try { entered = sessionStorage.getItem('kurma_entered_v2') === '1'; } catch (e) {}
             const isHome = window.location.pathname === '/' || window.location.pathname === '';
-            if (!reduced && (isHome || !entered)) {
-                document.documentElement.classList.add('kurma-intro-active');
+            if (!reduced) {
+                document.documentElement.classList.add('kurma-hero-armed');
+                if (isHome || !entered) {
+                    document.documentElement.classList.add('kurma-intro-active');
+                }
             }
         })();
     </script>
@@ -92,32 +95,42 @@
     {{-- Top Specular Scroll Progress Hairline --}}
     <div id="kurma-scroll-progress" aria-hidden="true"></div>
 
-    {{-- Minimal Editorial Opening Shutter (Lightweight & Architectural) --}}
+    {{-- Architectural Split-Shutter Editorial Opening (100% Bespoke, Zero AI Cliché) --}}
     <div id="kurma-intro-curtain" aria-label="Pembuka Organisasi Kurma" role="status">
-        <div class="relative z-10 flex flex-col items-center text-center px-6 max-w-sm w-full">
-            <div class="kurma-intro-mark flex items-center gap-3.5">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#140E0A] p-2 border border-amber-300/25 flex items-center justify-center shrink-0">
+        <div class="kurma-shutter-leaf kurma-shutter-top" aria-hidden="true"></div>
+        <div class="kurma-shutter-leaf kurma-shutter-bottom" aria-hidden="true"></div>
+        <div class="kurma-shutter-seam" aria-hidden="true"></div>
+
+        <div class="kurma-intro-lockup relative z-10 flex flex-col items-center text-center px-6 max-w-md w-full">
+            <div class="flex items-center gap-4">
+                <div class="kurma-intro-emblem w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#140E0A] p-2 border border-amber-200/20 flex items-center justify-center shrink-0 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.85)]">
                     <img src="/media/logo-kurma.png" alt="{{ $orgName }}" class="w-full h-full object-contain">
                 </div>
                 <div class="text-left leading-tight">
-                    <p class="font-display text-lg sm:text-xl font-bold tracking-tight text-white">
-                        {{ $orgName }}
-                    </p>
-                    <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-amber-300/80 mt-1">
-                        SMK Wikrama Bogor
-                    </p>
+                    <span class="kurma-clip block">
+                        <span class="kurma-clip-in kurma-intro-d1 font-display block text-xl sm:text-2xl font-bold tracking-[-0.025em] text-[#FAF6F0]">
+                            {{ $orgName }}
+                        </span>
+                    </span>
+                    <span class="kurma-clip block mt-1">
+                        <span class="kurma-clip-in kurma-intro-d2 font-mono block text-[10px] uppercase tracking-[0.22em] text-amber-300/80">
+                            SMK Wikrama Bogor
+                        </span>
+                    </span>
                 </div>
             </div>
 
-            <div class="kurma-intro-rule w-40 h-px bg-gradient-to-r from-transparent via-amber-400/70 to-transparent mt-5"></div>
+            <div class="kurma-intro-rule w-48 h-px bg-gradient-to-r from-transparent via-[#D8A356]/75 to-transparent mt-5"></div>
 
-            <p class="kurma-intro-caption text-[11px] text-zinc-400 tracking-wide mt-3.5">
-                Masjid Al-Ikram &middot; Portal Kegiatan &amp; Pengajian
-            </p>
+            <span class="kurma-clip block mt-3.5">
+                <span class="kurma-clip-in kurma-intro-d3 block text-[11px] text-zinc-400 tracking-[0.06em]">
+                    Masjid Al-Ikram &middot; Portal Kegiatan &amp; Pengajian
+                </span>
+            </span>
         </div>
     </div>
 
-    {{-- Crisp Page-to-Page Silk Veil --}}
+    {{-- Architectural Obsidian Curtain Page Turn --}}
     <div id="kurma-page-veil" aria-hidden="true"></div>
 
     {{-- Full-Screen Rotating Makkah & Arab Architecture Wallpaper Behind Smoked Glass --}}
@@ -153,8 +166,9 @@
                     </div>
                 </a>
 
-                {{-- Centered Clean Capsule Navigation Tabs with macOS Dock Hover Magnification --}}
-                <nav class="hidden lg:flex items-center gap-1 p-1 rounded-full liquid-track" data-dock data-dock-scale="1.18" data-dock-radius="140">
+                {{-- Centered Clean Capsule Navigation Tabs with Sliding Glass Pill + Dock Magnification --}}
+                <nav class="relative hidden lg:flex items-center gap-1 p-1 rounded-full liquid-track" data-dock data-dock-scale="1.18" data-dock-radius="140" data-nav-glide>
+                    <span class="kurma-nav-glide" aria-hidden="true"></span>
                     <a href="/"
                        class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold {{ request()->is('/')
                            ? 'bg-[#E07A16] text-white'

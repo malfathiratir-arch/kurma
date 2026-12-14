@@ -59,8 +59,8 @@
          x-data="homeDashboard(@js($featuredPengajian), @js($pengajianList), @js($haramainScenes))">
 
     <div class="relative rounded-[28px] sm:rounded-[36px] overflow-hidden border border-white/15 bg-[#090706] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] sm:min-h-[580px] flex flex-col justify-between">
-        {{-- Full-bleed Crossfade Makkah & Madinah Photography (Lightweight GPU Composite + Subtle Scroll Depth) --}}
-        <div class="absolute inset-0 pointer-events-none" data-scroll-media data-scroll-hero>
+        {{-- Full-bleed Crossfade Makkah & Madinah Photography (Optical Lens Settle + Subtle Scroll Depth) --}}
+        <div class="absolute inset-0 pointer-events-none kurma-hero-photo" data-scroll-media data-scroll-hero>
             <template x-for="(scene, i) in scenes" :key="i">
                 <img :src="scene.url" :alt="scene.location"
                      x-show="idx === i"
@@ -79,7 +79,7 @@
         <div class="absolute inset-0 bg-gradient-to-t from-[#090503]/76 via-transparent to-[#090503]/22"></div>
 
         {{-- Top Metadata Strip --}}
-        <div class="relative z-10 px-4 sm:px-8 pt-5 sm:pt-6 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="relative z-10 px-4 sm:px-8 pt-5 sm:pt-6 flex flex-wrap items-center justify-between gap-2.5" data-hero-enter="0">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-haram text-white">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                 <span class="text-[11px] font-semibold text-amber-300">{{ $orgName }}</span>
@@ -98,17 +98,17 @@
             {{-- Left Column: Bismillah + Display Headline + Command Room Finder --}}
             <div class="lg:col-span-7 space-y-5 sm:space-y-6">
                 <div class="space-y-3">
-                    <p class="font-arabic text-2xl sm:text-3xl text-amber-300 drop-shadow-xs">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-                    <h1 class="font-display text-[28px] sm:text-5xl lg:text-[52px] font-bold tracking-[-0.03em] text-white leading-[1.07]">
+                    <p class="font-arabic text-2xl sm:text-3xl text-amber-300 drop-shadow-xs" data-hero-enter="1">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+                    <h1 class="font-display text-[28px] sm:text-5xl lg:text-[52px] font-bold tracking-[-0.03em] text-white leading-[1.07]" data-hero-enter="2">
                         Jadwal Pengajian, Denah Ruang, &amp; Pusat Kegiatan.
                     </h1>
-                    <p class="text-xs sm:text-[15px] text-amber-50/90 leading-relaxed max-w-xl">
+                    <p class="text-xs sm:text-[15px] text-amber-50/90 leading-relaxed max-w-xl" data-hero-enter="3">
                         {{ $deskripsi }} <span class="text-amber-300 font-semibold">“{{ $motto }}”</span>
                     </p>
                 </div>
 
                 {{-- Frosted Liquid Glass Room & Pemateri Finder --}}
-                <div class="glass-haram rounded-[26px] p-4 sm:p-5 space-y-3 max-w-2xl" data-scroll-box data-scroll-hero data-scroll-depth="-1.05">
+                <div class="glass-haram rounded-[26px] p-4 sm:p-5 space-y-3 max-w-2xl" data-hero-enter="4" data-scroll-box data-scroll-hero data-scroll-depth="-1.05">
                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span class="font-bold text-white inline-flex items-center gap-2">
                             <i data-lucide="compass" class="w-4 h-4 text-amber-300"></i>
@@ -162,7 +162,7 @@
             {{-- Right Column --}}
             <div class="lg:col-span-5 space-y-3">
                 @if($featuredPengajian)
-                <div class="glass-haram rounded-[26px] p-4 sm:p-5 space-y-3.5" data-scroll-box data-scroll-hero data-scroll-depth="0.92">
+                <div class="glass-haram rounded-[26px] p-4 sm:p-5 space-y-3.5" data-hero-enter="4" data-scroll-box data-scroll-hero data-scroll-depth="0.92">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                             <span class="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300">
@@ -184,15 +184,15 @@
                     <div class="grid grid-cols-3 gap-2 text-center">
                         <div class="py-2.5 px-2 rounded-[18px] bg-white/[0.10] backdrop-blur-md border border-amber-200/25 shadow-[inset_0_1px_0_rgba(255,248,236,0.3)]">
                             <p class="text-[9px] font-bold uppercase tracking-wider text-amber-200/80">Ruang</p>
-                            <p class="font-display text-lg sm:text-xl font-bold tabular-nums text-white">{{ count($featuredPengajian['pembagianRuang'] ?? []) }}</p>
+                            <p class="font-display text-lg sm:text-xl font-bold tabular-nums text-white" data-countup="{{ count($featuredPengajian['pembagianRuang'] ?? []) }}">{{ count($featuredPengajian['pembagianRuang'] ?? []) }}</p>
                         </div>
                         <div class="py-2.5 px-2 rounded-[18px] bg-white/[0.10] backdrop-blur-md border border-amber-200/25 shadow-[inset_0_1px_0_rgba(255,248,236,0.3)]">
                             <p class="text-[9px] font-bold uppercase tracking-wider text-amber-200/80">Kelas</p>
-                            <p class="font-display text-lg sm:text-xl font-bold tabular-nums text-white">{{ count($featuredPengajian['daftarKelas'] ?? []) }}</p>
+                            <p class="font-display text-lg sm:text-xl font-bold tabular-nums text-white" data-countup="{{ count($featuredPengajian['daftarKelas'] ?? []) }}">{{ count($featuredPengajian['daftarKelas'] ?? []) }}</p>
                         </div>
                         <div class="py-2.5 px-2 rounded-[18px] bg-white/[0.10] backdrop-blur-md border border-amber-200/25 shadow-[inset_0_1px_0_rgba(255,248,236,0.3)]">
                             <p class="text-[9px] font-bold uppercase tracking-wider text-amber-200/80">Sesi</p>
-                            <p class="font-display text-lg sm:text-xl font-bold tabular-nums text-amber-300">{{ count($featuredPengajian['jadwal'] ?? []) }}</p>
+                            <p class="font-display text-lg sm:text-xl font-bold tabular-nums text-amber-300" data-countup="{{ count($featuredPengajian['jadwal'] ?? []) }}">{{ count($featuredPengajian['jadwal'] ?? []) }}</p>
                         </div>
                     </div>
 
@@ -210,7 +210,7 @@
                 @endif
 
                 {{-- Responsive 2x2 Mobile / 4-col Desktop Makkah & Madinah Switcher with Dock Magnification --}}
-                <div class="glass-haram rounded-[22px] p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5" data-dock data-dock-scale="1.15" data-dock-radius="150" data-scroll-box data-scroll-hero data-scroll-depth="1.22">
+                <div class="glass-haram rounded-[22px] p-1.5 grid grid-cols-2 sm:grid-cols-4 gap-1.5" data-hero-enter="5" data-dock data-dock-scale="1.15" data-dock-radius="150" data-scroll-box data-scroll-hero data-scroll-depth="1.22">
                     <template x-for="(scene, i) in scenes.slice(0, 4)" :key="i">
                         <button type="button" @click="idx = i"
                                 :class="idx === i
@@ -275,7 +275,7 @@
             <div class="relative z-10 glass-haram rounded-[22px] p-4 sm:p-5 space-y-3">
                 <div>
                     <p class="text-xs text-amber-100/80">Total Sumbangan &amp; Infaq Terkumpul</p>
-                    <p class="font-display text-3xl sm:text-4xl font-bold tabular-nums tracking-[-0.03em] text-white mt-1">{{ \App\Support\KurmaFormat::rupiah($totalSumbangan) }}</p>
+                    <p class="font-display text-3xl sm:text-4xl font-bold tabular-nums tracking-[-0.03em] text-white mt-1" data-countup="{{ (int) $totalSumbangan }}" data-countup-format="rupiah">{{ \App\Support\KurmaFormat::rupiah($totalSumbangan) }}</p>
                 </div>
                 <div class="flex items-center justify-between text-xs text-amber-100/75 pt-3 border-t border-white/15">
                     <span>Infaq &middot; Takziah &middot; Acara</span>
@@ -325,7 +325,7 @@
                         <i data-lucide="calendar-days" class="w-4 h-4"></i>
                     </div>
                     <div class="mt-4">
-                        <p class="font-display text-2xl font-bold tabular-nums text-[#1A120C] dark:text-white">{{ $totalPengajian }}</p>
+                        <p class="font-display text-2xl font-bold tabular-nums text-[#1A120C] dark:text-white" data-countup="{{ (int) $totalPengajian }}">{{ $totalPengajian }}</p>
                         <p class="text-xs font-bold mt-0.5">Pengajian</p>
                     </div>
                 </a>
@@ -335,7 +335,7 @@
                         <i data-lucide="tent" class="w-4 h-4"></i>
                     </div>
                     <div class="mt-4">
-                        <p class="font-display text-2xl font-bold tabular-nums text-[#1A120C] dark:text-white">{{ $totalTerpal }}</p>
+                        <p class="font-display text-2xl font-bold tabular-nums text-[#1A120C] dark:text-white" data-countup="{{ (int) $totalTerpal }}">{{ $totalTerpal }}</p>
                         <p class="text-xs font-bold mt-0.5">Gelar Terpal</p>
                     </div>
                 </a>
@@ -345,7 +345,7 @@
                         <i data-lucide="user-check" class="w-4 h-4"></i>
                     </div>
                     <div class="mt-4">
-                        <p class="font-display text-2xl font-bold tabular-nums text-[#1A120C] dark:text-white">{{ $totalSiswa }}</p>
+                        <p class="font-display text-2xl font-bold tabular-nums text-[#1A120C] dark:text-white" data-countup="{{ (int) $totalSiswa }}">{{ $totalSiswa }}</p>
                         <p class="text-xs font-bold mt-0.5">Absensi</p>
                     </div>
                 </a>
