@@ -73,14 +73,94 @@
             } else {
                 document.documentElement.classList.add('dark');
             }
+            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            let entered = false;
+            try { entered = sessionStorage.getItem('kurma_entered_v1') === '1'; } catch (e) {}
+            const isHome = window.location.pathname === '/' || window.location.pathname === '';
+            if (!reduced && (isHome || !entered)) {
+                document.documentElement.classList.add('kurma-intro-active');
+            }
         })();
     </script>
+    <noscript><style>#kurma-intro-curtain,#kurma-page-veil{display:none!important}</style></noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
 <body class="min-h-screen flex flex-col relative selection:bg-amber-600 selection:text-white overflow-x-hidden"
       x-data="publicShell()"
       @scroll.window="scrolled = (window.scrollY > 18)">
+
+    {{-- Top Specular Scroll Progress Hairline --}}
+    <div id="kurma-scroll-progress" aria-hidden="true"></div>
+
+    {{-- Grand Cinematic Opening Curtain (Preloader) --}}
+    <div id="kurma-intro-curtain" aria-label="Animasi Pembuka Organisasi Kurma" role="status">
+        <img src="/media/makkah-hero.jpg" alt="" aria-hidden="true" class="kurma-intro-bg">
+        <div class="absolute inset-0 bg-gradient-to-b from-[#090604]/78 via-[#0B0704]/68 to-[#050302]/92"></div>
+
+        {{-- Subtle Architectural Islamic Octagram Hairline --}}
+        <svg class="kurma-intro-star" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+            <rect x="42" y="42" width="116" height="116" stroke="#F3B34C" stroke-width="0.6" />
+            <rect x="42" y="42" width="116" height="116" transform="rotate(45 100 100)" stroke="#F3B34C" stroke-width="0.6" />
+            <circle cx="100" cy="100" r="82" stroke="#F3B34C" stroke-width="0.45" stroke-dasharray="2 4" />
+        </svg>
+
+        <div class="relative z-10 flex flex-col items-center text-center px-6 max-w-md w-full">
+            {{-- Liquid Glass Emblem Seal + Sweeping Gold Orbital Ring --}}
+            <div class="kurma-intro-emblem mb-7">
+                <svg class="kurma-intro-ring" viewBox="0 0 128 128" fill="none" aria-hidden="true">
+                    <circle cx="64" cy="64" r="58" stroke="rgba(255,228,185,0.16)" stroke-width="1.5" />
+                    <circle id="kurma-intro-ring-stroke" cx="64" cy="64" r="58" stroke="url(#kurmaRingGrad)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="364.42" stroke-dashoffset="364.42" />
+                    <defs>
+                        <linearGradient id="kurmaRingGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#D97706" />
+                            <stop offset="55%" stop-color="#F5CB76" />
+                            <stop offset="100%" stop-color="#FFF5DC" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-[#140D08]/90 p-2 border border-amber-400/35 flex items-center justify-center">
+                    <img src="/media/logo-kurma.png" alt="{{ $orgName }}" class="w-full h-full object-contain">
+                </div>
+            </div>
+
+            {{-- Calligraphic Bismillah Masked Reveal --}}
+            <div class="overflow-hidden pb-1">
+                <p class="kurma-intro-bismillah font-arabic text-2xl sm:text-3xl text-amber-300 drop-shadow-[0_4px_20px_rgba(243,179,76,0.4)]">
+                    بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+                </p>
+            </div>
+
+            {{-- Brand Title & Subline --}}
+            <p class="kurma-intro-title font-display text-lg sm:text-2xl font-bold uppercase text-white mt-3">
+                {{ $orgName }}
+            </p>
+            <div class="overflow-hidden mt-1.5">
+                <p class="kurma-intro-sub font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-amber-200/75">
+                    Masjid Al-Ikram &middot; SMK Wikrama Bogor
+                </p>
+            </div>
+
+            {{-- Precision Progress Hairline + Counter --}}
+            <div class="w-48 sm:w-56 mt-7 space-y-2">
+                <div class="h-[2px] w-full rounded-full bg-white/12 overflow-hidden">
+                    <div id="kurma-intro-bar" class="h-full w-full origin-left scale-x-0 bg-gradient-to-r from-[#D97706] via-[#F3B34C] to-[#FFF4D6]"></div>
+                </div>
+                <div class="flex items-center justify-between font-mono text-[10px] text-amber-200/65">
+                    <span>MENYIAPKAN PORTAL</span>
+                    <span id="kurma-intro-pct" class="tabular-nums font-bold text-amber-300">00%</span>
+                </div>
+            </div>
+        </div>
+
+        <button type="button" id="kurma-intro-skip"
+                class="absolute bottom-6 right-6 z-20 px-4 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.15] border border-white/15 text-[11px] font-semibold text-amber-200/80 hover:text-white transition-colors cursor-pointer">
+            Lewati &rarr;
+        </button>
+    </div>
+
+    {{-- Crisp Page-to-Page Silk Veil --}}
+    <div id="kurma-page-veil" aria-hidden="true"></div>
 
     {{-- Full-Screen Rotating Makkah & Arab Architecture Wallpaper Behind Smoked Glass --}}
     <div class="fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-[#090706]">
@@ -256,7 +336,7 @@
         </header>
     </div>
 
-    <main class="flex-1">
+    <main id="kurma-main-stage" class="flex-1">
         @yield('content')
     </main>
 
@@ -324,6 +404,15 @@
     </audio>
 
     <div id="kurma-toast-root" class="fixed top-20 right-4 sm:right-6 z-[60] flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2rem)]"></div>
+
+    {{-- Floating Orbital Scroll-to-Top Button --}}
+    <button type="button" id="kurma-back-top" aria-label="Kembali ke atas" title="Kembali ke atas">
+        <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 46 46" fill="none" aria-hidden="true">
+            <circle cx="23" cy="23" r="20" stroke="rgba(255,228,190,0.12)" stroke-width="1.5" />
+            <circle id="kurma-back-top-ring" cx="23" cy="23" r="20" stroke="#F3B34C" stroke-width="2" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="125.66" />
+        </svg>
+        <i data-lucide="arrow-up" class="w-4 h-4 relative z-10"></i>
+    </button>
 
     <script>
         function publicShell() {

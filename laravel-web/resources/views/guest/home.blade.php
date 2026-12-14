@@ -59,18 +59,20 @@
          x-data="homeDashboard(@js($featuredPengajian), @js($pengajianList), @js($haramainScenes))">
 
     <div class="relative rounded-[28px] sm:rounded-[36px] overflow-hidden border border-white/15 bg-[#090706] shadow-[0_24px_64px_-24px_rgba(0,0,0,0.85)] sm:min-h-[580px] flex flex-col justify-between">
-        {{-- Full-bleed Crossfade Makkah & Madinah Photography --}}
-        <template x-for="(scene, i) in scenes" :key="i">
-            <img :src="scene.url" :alt="scene.location"
-                 x-show="idx === i"
-                 x-transition:enter="transition ease-out duration-1000"
-                 x-transition:enter-start="opacity-0 scale-105"
-                 x-transition:enter-end="opacity-100 scale-100"
-                 x-transition:leave="transition ease-in duration-700"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 class="absolute inset-0 w-full h-full object-cover object-center">
-        </template>
+        {{-- Full-bleed Crossfade Makkah & Madinah Photography with GPU Scroll Parallax --}}
+        <div class="absolute inset-0 pointer-events-none overflow-hidden" data-parallax="0.14">
+            <template x-for="(scene, i) in scenes" :key="i">
+                <img :src="scene.url" :alt="scene.location"
+                     x-show="idx === i"
+                     x-transition:enter="transition ease-out duration-1000"
+                     x-transition:enter-start="opacity-0 scale-105"
+                     x-transition:enter-end="opacity-100 scale-100"
+                     x-transition:leave="transition ease-in duration-700"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     class="absolute inset-0 w-full h-full object-cover object-center">
+            </template>
+        </div>
 
         {{-- Warm Sunset-Obsidian Scrim --}}
         <div class="absolute inset-0 bg-gradient-to-r from-[#0B0603]/82 via-[#120A05]/40 to-transparent"></div>
