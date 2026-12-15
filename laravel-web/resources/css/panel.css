@@ -1,0 +1,214 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/layouts/panel.blade.php';
+@source '../views/panel/**/*.blade.php';
+@source '../js/panel.js';
+
+@theme {
+    --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Source Serif 4', Georgia, serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-arabic: 'Amiri', serif;
+}
+
+@layer base {
+    body {
+        font-family: var(--font-sans);
+        background-color: #FAF8F3;
+        color: #1C1C1A;
+    }
+
+    .dark body {
+        background-color: #090706;
+        color: #F4EFE8;
+    }
+}
+
+.font-display {
+    font-family: var(--font-display);
+}
+
+.font-arabic {
+    font-family: var(--font-arabic);
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.haram-backdrop-motion {
+    filter: blur(8px) saturate(1.12) brightness(0.92);
+    transform: scale(1.06);
+}
+
+@layer components {
+    .surface-card {
+        position: relative;
+        background: #FFFFFF;
+        border: 1px solid #DDD8CC;
+        border-radius: 6px;
+    }
+
+    .dark .surface-card {
+        background: #14110E;
+        border: 1px solid rgba(255, 224, 178, 0.16);
+    }
+
+    .surface-dark {
+        position: relative;
+        background: #14110E;
+        border: 1px solid rgba(255, 224, 178, 0.18);
+        border-radius: 6px;
+        color: #F7F2EA;
+    }
+
+    .liquid-nav {
+        position: relative;
+        background: #FFFFFF;
+        border: 1px solid #DDD8CC;
+    }
+
+    .dark .liquid-nav {
+        background: #14110E;
+        border: 1px solid rgba(255, 224, 178, 0.18);
+    }
+
+    .liquid-track {
+        background: #FAF8F3;
+        border: 1px solid #DDD8CC;
+    }
+
+    .dark .liquid-track {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 228, 190, 0.16);
+    }
+
+    .liquid-sidebar {
+        position: relative;
+        background: #14110E;
+        border: 1px solid rgba(255, 224, 178, 0.18);
+    }
+
+    .surface-muted {
+        background: #FAF8F3;
+        border: 1px solid #DDD8CC;
+        border-radius: 6px;
+    }
+
+    .dark .surface-muted {
+        background: #1A1612;
+        border: 1px solid rgba(255, 224, 178, 0.15);
+    }
+
+    .k-input {
+        width: 100%;
+        min-height: 44px;
+        background: #FFFFFF;
+        border: 1px solid #DDD8CC;
+        border-radius: 4px;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9375rem;
+        color: #1C1C1A;
+        outline: none;
+    }
+
+    .k-input:focus {
+        border-color: #A94B0A;
+        outline: 2px solid #A94B0A;
+        outline-offset: 1px;
+    }
+
+    .dark .k-input {
+        background: #0F0C0A;
+        border-color: rgba(255, 228, 190, 0.22);
+        color: #F4EFE8;
+    }
+
+    .dark .k-input:focus {
+        border-color: #F3B34C;
+    }
+
+    .dark select.k-input option {
+        background-color: #130E0B;
+        color: #F4EFE8;
+    }
+
+    .k-btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 44px;
+        background: #A94B0A;
+        color: #FFFFFF;
+        font-weight: 600;
+        font-size: 0.875rem;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        border: 1px solid #A94B0A;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+
+    .k-btn-primary:hover {
+        background: #873906;
+        border-color: #873906;
+    }
+
+    .k-btn-primary:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .k-btn-gold {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 44px;
+        background: #D48A18;
+        color: #1F1914;
+        font-weight: 600;
+        font-size: 0.875rem;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        border: 1px solid #D48A18;
+        cursor: pointer;
+    }
+
+    .k-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 44px;
+        background: #FFFFFF;
+        color: #1C1C1A;
+        border: 1px solid #DDD8CC;
+        font-weight: 600;
+        font-size: 0.875rem;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+
+    .dark .k-btn-secondary {
+        background: #1A1612;
+        color: #F4EFE8;
+        border-color: rgba(255, 224, 178, 0.24);
+    }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}

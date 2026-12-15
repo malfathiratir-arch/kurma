@@ -41,7 +41,7 @@ class KurmaFormat
     public static function statusLabel(?string $status): string
     {
         return match ($status) {
-            'upcoming' => 'Akan Datang',
+            'upcoming' => 'Akan datang',
             'ongoing' => 'Berlangsung',
             'selesai' => 'Selesai',
             default => ucfirst((string) $status),

@@ -52,7 +52,7 @@
             }
         })();
     </script>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/panel.css', 'resources/js/panel.js'])
 </head>
 <body class="h-screen overflow-hidden flex relative" x-data="panelShell()">
 

@@ -2,7 +2,6 @@
     $user = session('kurma_user');
     $dash = $dashboard ?? [];
     $orgName = $dash['namaOrganisasi'] ?? 'Organisasi Kurma';
-    $motto = $dash['motto'] ?? 'Bersama Meraih Ridho Allah';
     $kontak = $dash['kontakInfo'] ?? [];
     $panelUrl = match ($user['role'] ?? null) {
         'admin' => '/admin',
@@ -10,9 +9,9 @@
         'ketua_kelas' => '/ketua',
         default => '/login',
     };
-    $layananActive = request()->is('galeri', 'uang-sumbangan', 'dakwah', 'piket', 'absen', 'aplikasi');
-    $seoDesc = trim($__env->yieldContent('meta_description', $dash['deskripsi'] ?? ($orgName . ' SMK Wikrama Bogor — Jadwal pengajian malam, denah ruangan 2D & 3D, struktur pengurus, absensi, gelar terpal, kas infaq, mushaf Al-Quran 30 juz, serta aplikasi Android resmi.')));
-    $seoTitle = trim($__env->yieldContent('title', $orgName . ' — Portal Kegiatan'));
+    $moreActive = request()->is('piket', 'absen', 'dakwah', 'galeri', 'aplikasi');
+    $seoDesc = trim($__env->yieldContent('meta_description', $orgName . ' — Jadwal pengajian malam, pembagian ruangan, gelar terpal, piket masjid, absensi siswa, catatan kas, dan struktur pengurus.'));
+    $seoTitle = trim($__env->yieldContent('title', $orgName));
     $canonicalUrl = url()->current();
     $ogImage = url('/media/makkah-hero.jpg');
     $schemaOrg = [
@@ -20,7 +19,7 @@
         '@graph' => [
             [
                 '@type' => 'Organization',
-                'name' => $orgName . ' — SMK Wikrama Bogor',
+                'name' => $orgName,
                 'url' => url('/'),
                 'logo' => url('/media/logo-kurma.png'),
                 'description' => $seoDesc,
@@ -33,16 +32,16 @@
             ],
         ],
     ];
+    $hasKontak = !empty($kontak['alamat']) || !empty($kontak['email']) || !empty($kontak['telepon']) || !empty($kontak['whatsapp']) || !empty($kontak['instagram']);
 @endphp
 <!DOCTYPE html>
-<html lang="id" class="dark">
+<html lang="id">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $seoTitle }}</title>
     <meta name="description" content="{{ $seoDesc }}">
-    <meta name="keywords" content="Organisasi Kurma, Kurma Sistem, Kurma SMK Wikrama Bogor, Pengajian Malam Wikrama, Masjid Al-Ikram, Jadwal Pengajian, Aplikasi Kurma Android">
     <meta name="author" content="{{ $orgName }}">
     <meta name="robots" content="index, follow">
     @if(config('services.google.site_verification'))
@@ -56,317 +55,156 @@
     <meta property="og:description" content="{{ $seoDesc }}">
     <meta property="og:url" content="{{ $canonicalUrl }}">
     <meta property="og:image" content="{{ $ogImage }}">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ $seoTitle }}">
-    <meta name="twitter:description" content="{{ $seoDesc }}">
-    <meta name="twitter:image" content="{{ $ogImage }}">
     <script type="application/ld+json">{!! json_encode($schemaOrg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
     <link rel="icon" type="image/png" href="/media/logo-kurma.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-    <script>
-        (function () {
-            const pref = localStorage.getItem('kurma_theme_v3');
-            if (pref === 'light') {
-                document.documentElement.classList.remove('dark');
-            } else {
-                document.documentElement.classList.add('dark');
-            }
-            const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            let entered = false;
-            try { entered = sessionStorage.getItem('kurma_entered_v2') === '1'; } catch (e) {}
-            const isHome = window.location.pathname === '/' || window.location.pathname === '';
-            if (!reduced) {
-                document.documentElement.classList.add('kurma-hero-armed');
-                if (isHome || !entered) {
-                    document.documentElement.classList.add('kurma-intro-active');
-                }
-            }
-        })();
-    </script>
-    <noscript><style>#kurma-intro-curtain,#kurma-page-veil{display:none!important}</style></noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
-<body class="min-h-screen flex flex-col relative selection:bg-amber-600 selection:text-white overflow-x-hidden"
-      x-data="publicShell()">
+<body x-data="publicShell()" @keydown.escape.window="mobileOpen = false; moreOpen = false">
+    <a href="#konten-utama" class="skip-link">Langsung ke konten utama</a>
 
-    {{-- Top Specular Scroll Progress Hairline --}}
-    <div id="kurma-scroll-progress" aria-hidden="true"></div>
+    <header class="site-header">
+        <div class="container nav-bar">
+            <a href="/" class="brand-link" aria-label="{{ $orgName }} — Beranda">
+                <span class="brand-mark" aria-hidden="true"></span>
+                <span>KURMA</span>
+            </a>
 
-    {{-- Architectural Split-Shutter Editorial Opening (100% Bespoke, Zero AI Cliché) --}}
-    <div id="kurma-intro-curtain" aria-label="Pembuka Organisasi Kurma" role="status">
-        <div class="kurma-shutter-leaf kurma-shutter-top" aria-hidden="true"></div>
-        <div class="kurma-shutter-leaf kurma-shutter-bottom" aria-hidden="true"></div>
-        <div class="kurma-shutter-seam" aria-hidden="true"></div>
-
-        <div class="kurma-intro-lockup relative z-10 flex flex-col items-center text-center px-6 max-w-md w-full">
-            <div class="flex items-center gap-4">
-                <div class="kurma-intro-emblem w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#140E0A] p-2 border border-amber-200/20 flex items-center justify-center shrink-0 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.85)]">
-                    <img src="/media/logo-kurma.png" alt="{{ $orgName }}" class="w-full h-full object-contain">
-                </div>
-                <div class="text-left leading-tight">
-                    <span class="kurma-clip block">
-                        <span class="kurma-clip-in kurma-intro-d1 font-display block text-xl sm:text-2xl font-bold tracking-[-0.025em] text-[#FAF6F0]">
-                            {{ $orgName }}
-                        </span>
-                    </span>
-                    <span class="kurma-clip block mt-1">
-                        <span class="kurma-clip-in kurma-intro-d2 font-mono block text-[10px] uppercase tracking-[0.22em] text-amber-300/80">
-                            SMK Wikrama Bogor
-                        </span>
-                    </span>
-                </div>
-            </div>
-
-            <div class="kurma-intro-rule w-48 h-px bg-gradient-to-r from-transparent via-[#D8A356]/75 to-transparent mt-5"></div>
-
-            <span class="kurma-clip block mt-3.5">
-                <span class="kurma-clip-in kurma-intro-d3 block text-[11px] text-zinc-400 tracking-[0.06em]">
-                    Masjid Al-Ikram &middot; Portal Kegiatan &amp; Pengajian
-                </span>
-            </span>
-        </div>
-    </div>
-
-    {{-- Architectural Obsidian Curtain Page Turn --}}
-    <div id="kurma-page-veil" aria-hidden="true"></div>
-
-    {{-- Full-Screen Rotating Makkah & Arab Architecture Wallpaper Behind Smoked Glass --}}
-    <div class="fixed inset-0 -z-10 pointer-events-none overflow-hidden bg-[#090706]">
-        <template x-for="(bg, i) in wallpapers" :key="bg.url">
-            <img :src="bg.url" :alt="bg.label"
-                 x-show="bgIdx === i"
-                 x-transition:enter="transition ease-out duration-1500"
-                 x-transition:enter-start="opacity-0"
-                 x-transition:enter-end="opacity-100"
-                 x-transition:leave="transition ease-in duration-1200"
-                 x-transition:leave-start="opacity-100"
-                 x-transition:leave-end="opacity-0"
-                 class="absolute inset-0 w-full h-full object-cover object-center haram-backdrop-motion">
-        </template>
-
-        <div class="dark:hidden absolute inset-0 bg-[#F6F1EA]/38"></div>
-        <div class="hidden dark:block absolute inset-0 bg-gradient-to-b from-[#090604]/44 via-[#0C0805]/30 to-[#060403]/56"></div>
-    </div>
-
-    {{-- Full-Width Floating iOS-Style Glass Topbar --}}
-    <div class="sticky top-0 z-40 px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-3 pb-1">
-        <header class="max-w-[1680px] mx-auto liquid-nav rounded-[26px] lg:rounded-full transition-all duration-200">
-            <div class="px-3.5 sm:px-5 h-14 sm:h-15 flex items-center justify-between gap-3">
-                {{-- Brand --}}
-                <a href="/" class="flex items-center gap-2.5 sm:gap-3 min-w-0 group">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#16100B] p-1 flex items-center justify-center overflow-hidden border border-amber-500/40 shrink-0">
-                        <img src="/media/logo-kurma.png" alt="Logo Kurma" class="w-full h-full object-contain">
-                    </div>
-                    <div class="leading-none min-w-0">
-                        <span class="font-display block text-sm sm:text-[15px] font-bold tracking-tight text-[#16110D] dark:text-white truncate">{{ $orgName }}</span>
-                        <span class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-700 dark:text-amber-400 mt-1 truncate">SMK Wikrama Bogor</span>
-                    </div>
-                </a>
-
-                {{-- Centered Clean Capsule Navigation Tabs with Sliding Glass Pill + Dock Magnification --}}
-                <nav class="relative hidden lg:flex items-center gap-1 p-1 rounded-full liquid-track" data-dock data-dock-scale="1.18" data-dock-radius="140" data-nav-glide>
-                    <span class="kurma-nav-glide" aria-hidden="true"></span>
-                    <a href="/"
-                       class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold {{ request()->is('/')
-                           ? 'bg-[#E07A16] text-white'
-                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
-                        Beranda
-                    </a>
-
-                    <a href="/pengajian"
-                       class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold {{ request()->is('pengajian')
-                           ? 'bg-[#E07A16] text-white'
-                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
-                        Pengajian &amp; Denah
-                    </a>
-
-                    <a href="/terpal"
-                       class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold {{ request()->is('terpal')
-                           ? 'bg-[#E07A16] text-white'
-                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
-                        Gelar Terpal
-                    </a>
-
-                    <a href="/organisasi"
-                       class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold {{ request()->is('organisasi')
-                           ? 'bg-[#E07A16] text-white'
-                           : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
-                        Struktur
-                    </a>
-
-                    <div class="relative" @mouseenter="layananOpen = true" @mouseleave="layananOpen = false">
-                        <button type="button" @click="layananOpen = !layananOpen"
-                                class="kurma-dock-item px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer {{ $layananActive
-                                    ? 'bg-[#E07A16] text-white'
-                                    : 'text-[#3F2E22] dark:text-zinc-300 hover:text-[#16110D] dark:hover:text-white hover:bg-white/60 dark:hover:bg-white/[0.09]' }}">
-                            Layanan
-                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform" :class="layananOpen ? 'rotate-180' : ''"></i>
+            <nav class="nav-desktop" aria-label="Navigasi utama">
+                <ul class="nav-links">
+                    <li>
+                        <a href="/" class="nav-link" @if(request()->is('/')) aria-current="page" @endif>Beranda</a>
+                    </li>
+                    <li>
+                        <a href="/pengajian" class="nav-link" @if(request()->is('pengajian')) aria-current="page" @endif>Pengajian</a>
+                    </li>
+                    <li>
+                        <a href="/terpal" class="nav-link" @if(request()->is('terpal')) aria-current="page" @endif>Terpal</a>
+                    </li>
+                    <li>
+                        <a href="/uang-sumbangan" class="nav-link" @if(request()->is('uang-sumbangan')) aria-current="page" @endif>Kas</a>
+                    </li>
+                    <li>
+                        <a href="/organisasi" class="nav-link" @if(request()->is('organisasi')) aria-current="page" @endif>Organisasi</a>
+                    </li>
+                    <li class="nav-dropdown-wrap" @click.outside="moreOpen = false">
+                        <button type="button"
+                                class="nav-link {{ $moreActive ? 'is-active' : '' }}"
+                                :aria-expanded="moreOpen.toString()"
+                                aria-controls="nav-more-menu"
+                                @click="moreOpen = !moreOpen">
+                            Lainnya
                         </button>
-
-                        <div x-show="layananOpen" x-transition.opacity.duration.150ms style="display:none"
-                             class="absolute left-0 mt-2.5 w-72 rounded-[24px] liquid-nav p-2 z-50">
-                            <a href="/piket" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
-                                <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="clipboard-check" class="w-4 h-4"></i></div>
-                                <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Jadwal Piket Masjid</p><p class="text-[11px] text-zinc-400">Petugas kebersihan Al-Ikram</p></div>
-                            </a>
-                            <a href="/absen" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
-                                <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4"></i></div>
-                                <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Monitoring Absensi</p><p class="text-[11px] text-zinc-400">Rekap kehadiran siswa H1–H5</p></div>
-                            </a>
-                            <a href="/uang-sumbangan" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
-                                <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="hand-coins" class="w-4 h-4"></i></div>
-                                <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Kas Sumbangan</p><p class="text-[11px] text-zinc-400">Laporan infaq &amp; acara</p></div>
-                            </a>
-                            <a href="/dakwah" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
-                                <div class="w-8 h-8 rounded-full bg-amber-500/15 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0"><i data-lucide="book-open-text" class="w-4 h-4"></i></div>
-                                <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Dakwah &amp; Al-Quran</p><p class="text-[11px] text-zinc-400">Mushaf 30 juz &amp; materi kajian</p></div>
-                            </a>
-                            <a href="/galeri" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
-                                <div class="w-8 h-8 rounded-full bg-white/10 border border-white/15 text-zinc-200 flex items-center justify-center shrink-0"><i data-lucide="image" class="w-4 h-4"></i></div>
-                                <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Galeri Dokumentasi</p><p class="text-[11px] text-zinc-400">Arsip foto kegiatan</p></div>
-                            </a>
-                            <a href="/aplikasi" class="kurma-menu-choice flex items-start gap-3 p-2.5 rounded-2xl hover:bg-white/10">
-                                <div class="w-8 h-8 rounded-full bg-amber-500/20 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0"><i data-lucide="smartphone" class="w-4 h-4"></i></div>
-                                <div><p class="text-xs font-semibold text-[#16110D] dark:text-white">Aplikasi HP (Android)</p><p class="text-[11px] text-zinc-400">Unduh APK resmi Kurma</p></div>
-                            </a>
+                        <div id="nav-more-menu" class="nav-dropdown" x-show="moreOpen" x-cloak>
+                            <a href="/piket" @if(request()->is('piket')) aria-current="page" @endif>Jadwal piket</a>
+                            <a href="/absen" @if(request()->is('absen')) aria-current="page" @endif>Absensi siswa</a>
+                            <a href="/dakwah" @if(request()->is('dakwah')) aria-current="page" @endif>Dakwah &amp; Al-Quran</a>
+                            <a href="/galeri" @if(request()->is('galeri')) aria-current="page" @endif>Galeri foto</a>
+                            <a href="/aplikasi" @if(request()->is('aplikasi')) aria-current="page" @endif>Aplikasi Android</a>
                         </div>
-                    </div>
-                </nav>
+                    </li>
+                </ul>
 
-                {{-- Right Actions --}}
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" @click="toggleAudio()" title="Putar/Jeda Murottal"
-                            :class="audioPlaying ? 'bg-amber-500/20 border-amber-400/40 text-amber-300' : 'liquid-track text-zinc-300 hover:text-white'"
-                            class="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border text-[11px] font-semibold transition-colors cursor-pointer">
-                        <i data-lucide="volume-2" class="w-3.5 h-3.5 text-amber-400" x-show="audioPlaying" style="display:none"></i>
-                        <i data-lucide="music" class="w-3.5 h-3.5 text-amber-400" x-show="!audioPlaying"></i>
-                        <span x-text="audioPlaying ? 'Murottal On' : 'Murottal'"></span>
-                    </button>
+                @if($user)
+                    <a href="{{ $panelUrl }}" class="btn-primary">Buka panel</a>
+                @else
+                    <a href="/login" class="btn-primary" @if(request()->is('login')) aria-current="page" @endif>Masuk</a>
+                @endif
+            </nav>
 
-                    <button type="button" @click="nextWallpaper()" :title="'Latar: ' + wallpapers[bgIdx].label"
-                            class="hidden md:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full liquid-track text-[11px] font-semibold text-[#3F2E22] dark:text-zinc-200 hover:bg-white/10 transition-colors cursor-pointer">
-                        <i data-lucide="image" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span class="max-w-[96px] truncate" x-text="wallpapers[bgIdx].short"></span>
-                    </button>
-
-                    <button type="button" @click="toggleTheme()" title="Ganti Tema"
-                            class="w-8 h-8 sm:w-9 sm:h-9 rounded-full liquid-track flex items-center justify-center text-[#3F2E22] dark:text-amber-300 hover:bg-white/10 transition-colors cursor-pointer">
-                        <i data-lucide="moon" class="w-4 h-4" x-show="!isDark" style="display:none"></i>
-                        <i data-lucide="sun" class="w-4 h-4" x-show="isDark"></i>
-                    </button>
-
-                    @if($user)
-                        <a href="{{ $panelUrl }}" class="k-btn-primary !py-1.5 sm:!py-2 !px-3.5 sm:!px-4 !text-xs">
-                            <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
-                            <span class="hidden sm:inline">Panel Kerja</span>
-                            <span class="sm:hidden">Panel</span>
-                        </a>
-                    @else
-                        <a href="/login" class="k-btn-primary !py-1.5 sm:!py-2 !px-3.5 sm:!px-4 !text-xs">
-                            Masuk
-                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-                        </a>
-                    @endif
-
-                    <button type="button" @click="mobileOpen = !mobileOpen" aria-label="Menu Navigasi"
-                            class="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-full liquid-track flex items-center justify-center text-[#16110D] dark:text-white">
-                        <i data-lucide="menu" class="w-4 h-4" x-show="!mobileOpen"></i>
-                        <i data-lucide="x" class="w-4 h-4" x-show="mobileOpen" style="display:none"></i>
-                    </button>
-                </div>
+            <div class="nav-mobile-actions">
+                @if($user)
+                    <a href="{{ $panelUrl }}" class="btn-primary">Panel</a>
+                @else
+                    <a href="/login" class="btn-primary">Masuk</a>
+                @endif
+                <button type="button"
+                        class="btn-secondary"
+                        :aria-expanded="mobileOpen.toString()"
+                        aria-controls="nav-mobile"
+                        @click="mobileOpen = !mobileOpen"
+                        x-text="mobileOpen ? 'Tutup' : 'Menu'">Menu</button>
             </div>
+        </div>
 
-            {{-- Mobile Nav Drawer --}}
-            <div x-show="mobileOpen" x-transition.opacity style="display:none"
-                 class="lg:hidden border-t border-white/10 px-3 py-3 space-y-2.5">
-                <div class="grid grid-cols-2 gap-1.5 text-xs font-semibold">
-                    <a href="/" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('/') ? 'bg-[#E07A16] text-white' : 'bg-white/[0.06]' }}">Beranda</a>
-                    <a href="/pengajian" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('pengajian') ? 'bg-[#E07A16] text-white' : 'bg-white/[0.06]' }}">Pengajian &amp; Denah</a>
-                    <a href="/terpal" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('terpal') ? 'bg-[#E07A16] text-white' : 'bg-white/[0.06]' }}">Gelar Terpal</a>
-                    <a href="/organisasi" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('organisasi') ? 'bg-[#E07A16] text-white' : 'bg-white/[0.06]' }}">Struktur</a>
-                    <a href="/piket" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('piket') ? 'bg-[#E07A16] text-white' : 'bg-white/[0.06]' }}">Jadwal Piket</a>
-                    <a href="/absen" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('absen') ? 'bg-[#E07A16] text-white' : 'bg-white/[0.06]' }}">Absensi Siswa</a>
-                    <a href="/uang-sumbangan" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('uang-sumbangan') ? 'bg-[#E07A16] text-white' : 'bg-white/[0.06]' }}">Kas Sumbangan</a>
-                    <a href="/dakwah" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('dakwah') ? 'bg-[#E07A16] text-white' : 'bg-white/[0.06]' }}">Dakwah &amp; Quran</a>
-                    <a href="/galeri" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('galeri') ? 'bg-[#E07A16] text-white' : 'bg-white/[0.06]' }}">Galeri Foto</a>
-                    <a href="/aplikasi" @click="mobileOpen=false" class="px-3.5 py-2.5 rounded-2xl {{ request()->is('aplikasi') ? 'bg-[#E07A16] text-white' : 'bg-amber-500/15 text-amber-300' }}">Unduh App HP</a>
-                </div>
-                <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" @click="toggleAudio()" class="py-2 px-3 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-amber-300 flex items-center justify-center gap-1.5">
-                        <i data-lucide="music" class="w-3.5 h-3.5"></i>
-                        <span x-text="audioPlaying ? 'Jeda Murottal' : 'Putar Murottal'"></span>
-                    </button>
-                    <button type="button" @click="nextWallpaper()" class="py-2 px-3 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-1.5">
-                        <i data-lucide="image" class="w-3.5 h-3.5 text-amber-400"></i>
-                        <span x-text="wallpapers[bgIdx].short"></span>
-                    </button>
-                </div>
+        <nav id="nav-mobile" class="mobile-menu" aria-label="Navigasi seluler" x-show="mobileOpen" x-cloak>
+            <div class="container">
+                <ul class="mobile-menu-list">
+                    <li><a href="/" @click="mobileOpen = false" @if(request()->is('/')) aria-current="page" @endif>Beranda</a></li>
+                    <li><a href="/pengajian" @click="mobileOpen = false" @if(request()->is('pengajian')) aria-current="page" @endif>Pengajian &amp; Denah</a></li>
+                    <li><a href="/terpal" @click="mobileOpen = false" @if(request()->is('terpal')) aria-current="page" @endif>Gelar Terpal</a></li>
+                    <li><a href="/uang-sumbangan" @click="mobileOpen = false" @if(request()->is('uang-sumbangan')) aria-current="page" @endif>Kas &amp; Sumbangan</a></li>
+                    <li><a href="/organisasi" @click="mobileOpen = false" @if(request()->is('organisasi')) aria-current="page" @endif>Struktur Organisasi</a></li>
+                    <li><a href="/piket" @click="mobileOpen = false" @if(request()->is('piket')) aria-current="page" @endif>Jadwal Piket</a></li>
+                    <li><a href="/absen" @click="mobileOpen = false" @if(request()->is('absen')) aria-current="page" @endif>Absensi Siswa</a></li>
+                    <li><a href="/dakwah" @click="mobileOpen = false" @if(request()->is('dakwah')) aria-current="page" @endif>Dakwah &amp; Al-Quran</a></li>
+                    <li><a href="/galeri" @click="mobileOpen = false" @if(request()->is('galeri')) aria-current="page" @endif>Galeri Foto</a></li>
+                    <li><a href="/aplikasi" @click="mobileOpen = false" @if(request()->is('aplikasi')) aria-current="page" @endif>Aplikasi Android</a></li>
+                </ul>
             </div>
-        </header>
-    </div>
+        </nav>
+    </header>
 
-    <main id="kurma-main-stage" class="flex-1">
+    <main id="konten-utama" tabindex="-1">
         @yield('content')
     </main>
 
-    {{-- Clean Wide Institutional Footer --}}
-    <footer class="relative bg-[#0A0705]/90 backdrop-blur-xl text-[#D8CEC2] border-t border-white/10 mt-14">
-        <div class="max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="grid md:grid-cols-12 gap-8 pb-8 border-b border-white/10">
-                <div class="md:col-span-5 space-y-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-full bg-[#16100B] p-1 border border-amber-500/40">
-                            <img src="/media/logo-kurma.png" alt="Logo Kurma" class="w-full h-full object-contain">
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="stack-2">
+                    <p class="fw-600" style="font-family: var(--font-serif); font-size: var(--fs-h3);">{{ $orgName }}</p>
+                    @if(!empty($dash['deskripsi']))
+                        <p class="caption prose">{{ $dash['deskripsi'] }}</p>
+                    @endif
+                    <div>
+                        <button type="button" class="btn-link" @click="toggleAudio()" x-text="audioPlaying ? 'Jeda audio murottal' : 'Putar audio murottal'">Putar audio murottal</button>
+                    </div>
+                </div>
+
+                @if($hasKontak)
+                    <div class="stack-2">
+                        <p class="fw-600">Kontak sekretariat</p>
+                        <div class="stack-1 caption">
+                            @if(!empty($kontak['alamat']))
+                                <p>{{ $kontak['alamat'] }}</p>
+                            @endif
+                            @if(!empty($kontak['email']))
+                                <p>Email: {{ $kontak['email'] }}</p>
+                            @endif
+                            @if(!empty($kontak['telepon']) || !empty($kontak['whatsapp']))
+                                <p>Telepon: {{ $kontak['telepon'] ?: $kontak['whatsapp'] }}</p>
+                            @endif
+                            @if(!empty($kontak['instagram']))
+                                <p>Instagram: {{ $kontak['instagram'] }}</p>
+                            @endif
                         </div>
-                        <p class="font-arabic text-2xl text-amber-300">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
                     </div>
-                    <h3 class="font-display text-xl font-bold text-white tracking-tight">{{ $orgName }}</h3>
-                    <p class="text-xs sm:text-sm text-[#AFA396] leading-relaxed max-w-md">{{ $dash['deskripsi'] ?? $motto }}</p>
-                    <p class="text-xs font-medium text-amber-400">“{{ $motto }}”</p>
-                </div>
+                @endif
 
-                <div class="md:col-span-3 space-y-2.5">
-                    <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">Navigasi</p>
-                    <div class="grid grid-cols-2 gap-y-2 text-xs sm:text-sm">
-                        <a href="/" class="hover:text-amber-300 transition-colors">Beranda</a>
-                        <a href="/pengajian" class="hover:text-amber-300 transition-colors">Pengajian</a>
-                        <a href="/terpal" class="hover:text-amber-300 transition-colors">Gelar Terpal</a>
-                        <a href="/organisasi" class="hover:text-amber-300 transition-colors">Struktur</a>
-                        <a href="/piket" class="hover:text-amber-300 transition-colors">Piket</a>
-                        <a href="/absen" class="hover:text-amber-300 transition-colors">Absensi</a>
-                        <a href="/uang-sumbangan" class="hover:text-amber-300 transition-colors">Sumbangan</a>
-                        <a href="/dakwah" class="hover:text-amber-300 transition-colors">Dakwah</a>
-                        <a href="/aplikasi" class="col-span-2 inline-flex items-center gap-1.5 text-amber-300 font-semibold hover:text-amber-200 transition-colors mt-1">
-                            <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Unduh Aplikasi HP (APK)
-                        </a>
-                    </div>
-                </div>
-
-                <div class="md:col-span-4 space-y-2.5">
-                    <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">Sekretariat &amp; Kontak</p>
-                    <div class="space-y-2 text-xs sm:text-sm">
-                        @if(!empty($kontak['alamat']))
-                            <p class="flex items-start gap-2"><i data-lucide="map-pin" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i><span>{{ $kontak['alamat'] }}</span></p>
-                        @endif
-                        @if(!empty($kontak['email']))
-                            <p class="flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-amber-400 shrink-0"></i><span>{{ $kontak['email'] }}</span></p>
-                        @endif
-                        @if(!empty($kontak['telepon']) || !empty($kontak['whatsapp']))
-                            <p class="flex items-center gap-2"><i data-lucide="phone" class="w-4 h-4 text-amber-400 shrink-0"></i><span>{{ $kontak['telepon'] ?: $kontak['whatsapp'] }}</span></p>
-                        @endif
-                        @if(!empty($kontak['instagram']))
-                            <p class="flex items-center gap-2"><i data-lucide="at-sign" class="w-4 h-4 text-amber-400 shrink-0"></i><span>{{ $kontak['instagram'] }}</span></p>
-                        @endif
-                    </div>
+                <div class="stack-2">
+                    <p class="fw-600">Halaman</p>
+                    <ul class="footer-links">
+                        <li><a href="/">Beranda</a></li>
+                        <li><a href="/pengajian">Pengajian</a></li>
+                        <li><a href="/terpal">Gelar Terpal</a></li>
+                        <li><a href="/uang-sumbangan">Kas</a></li>
+                        <li><a href="/organisasi">Organisasi</a></li>
+                        <li><a href="/piket">Piket Masjid</a></li>
+                        <li><a href="/absen">Absensi</a></li>
+                        <li><a href="/dakwah">Dakwah &amp; Quran</a></li>
+                        <li><a href="/galeri">Galeri</a></li>
+                        <li><a href="/aplikasi">Aplikasi Android</a></li>
+                    </ul>
                 </div>
             </div>
 
-            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
-                <p>&copy; {{ date('Y') }} {{ $orgName }}. Hak cipta dilindungi.</p>
-                <p>Masjid Al-Ikram &middot; SMK Wikrama Bogor</p>
+            <div class="footer-bottom">
+                <p>&copy; {{ date('Y') }} {{ $orgName }}.</p>
+                <p>Masjid Al-Ikram, SMK Wikrama Bogor</p>
             </div>
         </div>
     </footer>
@@ -375,56 +213,14 @@
         <source src="/media/music/murottal.mp3" type="audio/mpeg">
     </audio>
 
-    <div id="kurma-toast-root" class="fixed top-20 right-4 sm:right-6 z-[60] flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2rem)]"></div>
-
-    {{-- Floating Orbital Scroll-to-Top Button --}}
-    <button type="button" id="kurma-back-top" aria-label="Kembali ke atas" title="Kembali ke atas">
-        <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 46 46" fill="none" aria-hidden="true">
-            <circle cx="23" cy="23" r="20" stroke="rgba(255,228,190,0.12)" stroke-width="1.5" />
-            <circle id="kurma-back-top-ring" cx="23" cy="23" r="20" stroke="#F3B34C" stroke-width="2" stroke-linecap="round" stroke-dasharray="125.66" stroke-dashoffset="125.66" />
-        </svg>
-        <i data-lucide="arrow-up" class="w-4 h-4 relative z-10"></i>
-    </button>
+    <div id="kurma-toast-root" class="toast-root" aria-live="polite"></div>
 
     <script>
         function publicShell() {
-            const wallpapers = [
-                { url: '/media/makkah-hero.jpg', short: 'Makkah Senja', label: 'Masjidil Haram, Makkah (Senja)' },
-                { url: '/media/madinah-courtyard.jpg', short: 'Madinah Pagi', label: 'Masjid Nabawi, Madinah (Pagi)' },
-                { url: '/media/makkah-colonnade.jpg', short: 'Serambi Fajar', label: 'Serambi Marmer Masjidil Haram' },
-                { url: '/media/makkah-night.jpg', short: 'Ka\'bah Malam', label: 'Pelataran Ka\'bah, Makkah (Malam)' },
-                { url: '/media/masjid-zayed.jpg', short: 'Masjid Agung', label: 'Arsitektur Masjid Agung' },
-                { url: '/media/masjid-madinah.jpg', short: 'Nabawi Senja', label: 'Pelataran Masjid Nabawi, Madinah' },
-            ];
-            const savedIdx = parseInt(localStorage.getItem('kurma_bg_idx') || '', 10);
-            const initialIdx = Number.isInteger(savedIdx) && savedIdx >= 0 && savedIdx < wallpapers.length
-                ? savedIdx
-                : Math.floor(Date.now() / 120000) % wallpapers.length;
-
             return {
-                wallpapers,
-                bgIdx: initialIdx,
-                layananOpen: false,
+                moreOpen: false,
                 mobileOpen: false,
-                isDark: localStorage.getItem('kurma_theme_v3') !== 'light',
                 audioPlaying: false,
-                init() {
-                    document.documentElement.classList.toggle('dark', this.isDark);
-                    setInterval(() => {
-                        this.bgIdx = (this.bgIdx + 1) % this.wallpapers.length;
-                        localStorage.setItem('kurma_bg_idx', String(this.bgIdx));
-                    }, 120000);
-                },
-                nextWallpaper() {
-                    this.bgIdx = (this.bgIdx + 1) % this.wallpapers.length;
-                    localStorage.setItem('kurma_bg_idx', String(this.bgIdx));
-                    window.kurmaToast('Latar: ' + this.wallpapers[this.bgIdx].label);
-                },
-                toggleTheme() {
-                    this.isDark = !this.isDark;
-                    document.documentElement.classList.toggle('dark', this.isDark);
-                    localStorage.setItem('kurma_theme_v3', this.isDark ? 'dark' : 'light');
-                },
                 toggleAudio() {
                     const el = this.$refs.audio;
                     if (!el) return;
@@ -432,8 +228,10 @@
                         el.pause();
                         this.audioPlaying = false;
                     } else {
-                        el.play().then(() => { this.audioPlaying = true; }).catch(() => {
-                            window.kurmaToast('Klik lagi untuk memutar audio murottal', 'error');
+                        el.play().then(() => {
+                            this.audioPlaying = true;
+                        }).catch(() => {
+                            window.kurmaToast('Audio tidak dapat diputar. Coba tekan tombol sekali lagi.', 'error');
                         });
                     }
                 }

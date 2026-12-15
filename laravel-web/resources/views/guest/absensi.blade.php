@@ -1,102 +1,112 @@
 @extends('layouts.public')
-@section('title', 'Monitoring Absensi Siswa — ' . ($dashboard['namaOrganisasi'] ?? 'Kurma'))
+@section('title', 'Absensi Siswa — ' . ($dashboard['namaOrganisasi'] ?? 'Organisasi Kurma'))
 
 @section('content')
-<div class="max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-10" x-data="guestAbsensi(@js($absensiList), @js($tanggalList))">
-    <div class="glass-title-band p-5 sm:p-6 mb-8">
-        <span class="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-orange-600 dark:text-amber-300">Rekap Kehadiran</span>
-        <h1 class="font-display text-2xl sm:text-5xl font-bold tracking-[-0.03em] text-[#1A120C] dark:text-white mt-1.5">Monitoring Absensi Siswa</h1>
-        <p class="text-xs sm:text-sm text-[#4A382B] dark:text-zinc-300 mt-1.5">Pantau kehadiran pengajian per kelas dan rombel untuk sesi H1 hingga H5.</p>
-    </div>
-
-    {{-- Filters --}}
-    <div class="surface-card p-5 mb-8 space-y-4">
-        <div class="grid sm:grid-cols-2 gap-3">
-            <div class="relative">
-                <i data-lucide="search" class="w-4 h-4 text-[#787E78] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text" x-model="searchRombel" placeholder="Cari rombel (misal: PPLG 1)..." class="k-input pl-10">
+<div x-data="guestAbsensi(@js($absensiList), @js($tanggalList))">
+    <section class="page-header">
+        <div class="container stack-3">
+            <div class="stack-2">
+                <h1>Rekap Absensi Siswa</h1>
+                <p class="caption prose">Daftar kehadiran pengajian per kelas dan rombel untuk pertemuan H1 sampai H5.</p>
             </div>
-            <div class="relative">
-                <i data-lucide="user-search" class="w-4 h-4 text-[#787E78] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text" x-model="searchNama" placeholder="Cari nama siswa..." class="k-input pl-10">
-            </div>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-            <template x-for="k in ['Semua', 'X', 'XI', 'XII']" :key="k">
-                <button type="button" @click="kelas = k"
-                        :class="kelas === k ? 'bg-[#E07A16] text-white border-[#E07A16]' : 'bg-[#F3EFE6] dark:bg-zinc-800 text-[#4E544E] dark:text-zinc-300 border-transparent'"
-                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors"
-                        x-text="k === 'Semua' ? 'Semua Kelas' : 'Kelas ' + k"></button>
-            </template>
-
-            <span class="h-4 w-px bg-[#E2DCD0] dark:bg-zinc-700 mx-1"></span>
-
-            <template x-for="g in [{v:'Semua',l:'L + P'},{v:'L',l:'Laki-laki'},{v:'P',l:'Perempuan'}]" :key="g.v">
-                <button type="button" @click="gender = g.v"
-                        :class="gender === g.v ? 'bg-[#181A18] dark:bg-white text-white dark:text-[#181A18]' : 'bg-[#F3EFE6] dark:bg-zinc-800 text-[#4E544E] dark:text-zinc-300'"
-                        class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors"
-                        x-text="g.l"></button>
-            </template>
-        </div>
-    </div>
-
-    <template x-if="groups.length === 0">
-        <div class="surface-card p-16 text-center text-sm text-[#6C726C]">Tidak ada data siswa untuk filter ini.</div>
-    </template>
-
-    <div class="space-y-6">
-        <template x-for="g in groups" :key="g.kelas + '-' + g.rombel">
-            <div class="surface-card overflow-hidden">
-                <div class="px-6 py-4 bg-[#F3EFE6]/70 dark:bg-[#1A1E1A] border-b border-[#E8E3DA] dark:border-[#262C26] flex items-center justify-between">
-                    <div>
-                        <h2 class="font-bold text-base text-[#181A18] dark:text-white" x-text="'Kelas ' + g.kelas + ' — ' + g.rombel"></h2>
-                        <p class="text-xs text-[#6C726C]" x-text="g.students.length + ' siswa terdaftar'"></p>
+            <div class="card-subtle stack-3">
+                <div class="grid-2">
+                    <div class="field">
+                        <label class="field-label" for="cari-absen-rombel">Cari rombel</label>
+                        <input id="cari-absen-rombel" type="search" x-model="searchRombel" placeholder="Contoh: PPLG 1" class="field-input">
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="cari-absen-nama">Cari nama siswa</label>
+                        <input id="cari-absen-nama" type="search" x-model="searchNama" placeholder="Ketik nama siswa" class="field-input">
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-[#FBF9F5] dark:bg-[#141714] border-b border-[#EFECE4] dark:border-[#262C26] text-[#6C726C] uppercase tracking-wider">
-                            <tr>
-                                <th class="px-5 py-3 w-12 text-center">No</th>
-                                <th class="px-4 py-3">Nama Siswa</th>
-                                <th class="px-4 py-3">Rayon</th>
-                                <th class="px-4 py-3 text-center">L/P</th>
-                                <template x-for="(tgl, idx) in tanggal" :key="idx">
-                                    <th class="px-3 py-3 text-center">
-                                        <span x-text="'H' + (idx + 1)"></span>
-                                        <span class="block text-[10px] font-normal text-[#C2600A] dark:text-amber-400" x-show="tgl" x-text="shortDate(tgl)"></span>
-                                    </th>
-                                </template>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-[#EFECE4] dark:divide-[#242924]">
-                            <template x-for="(s, idx) in g.students" :key="s.id">
-                                <tr class="hover:bg-[#FBF9F5] dark:hover:bg-[#151915]">
-                                    <td class="px-5 py-3 text-center tabular-nums text-[#8A908A]" x-text="idx + 1"></td>
-                                    <td class="px-4 py-3 font-semibold text-[#181A18] dark:text-white" x-text="s.nama"></td>
-                                    <td class="px-4 py-3 text-[#595F59] dark:text-zinc-400" x-text="s.rayon"></td>
-                                    <td class="px-4 py-3 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold"
-                                              :class="s.gender === 'L' ? 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'"
-                                              x-text="s.gender"></span>
-                                    </td>
-                                    <template x-for="(checked, h) in s.absensi" :key="h">
-                                        <td class="px-3 py-3 text-center">
-                                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-md text-[11px] font-bold"
-                                                  :class="checked ? 'bg-amber-500/15 text-[#C2600A] dark:bg-amber-500/20 dark:text-amber-300' : 'bg-stone-100 text-stone-400 dark:bg-zinc-800 dark:text-zinc-500'"
-                                                  x-text="checked ? '✓' : '—'"></span>
-                                        </td>
-                                    </template>
-                                </tr>
+                <div class="grid-2">
+                    <div class="field">
+                        <span class="field-label" id="label-saring-kelas">Saring kelas</span>
+                        <div class="btn-row" role="group" aria-labelledby="label-saring-kelas">
+                            <template x-for="k in ['Semua', 'X', 'XI', 'XII']" :key="k">
+                                <button type="button"
+                                        class="btn-secondary"
+                                        :aria-pressed="(kelas === k).toString()"
+                                        @click="kelas = k"
+                                        x-text="k === 'Semua' ? 'Semua kelas' : 'Kelas ' + k"></button>
                             </template>
-                        </tbody>
-                    </table>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <span class="field-label" id="label-saring-lp">Jenis kelamin</span>
+                        <div class="btn-row" role="group" aria-labelledby="label-saring-lp">
+                            <template x-for="g in [{v:'Semua',l:'Semua'},{v:'L',l:'Laki-laki'},{v:'P',l:'Perempuan'}]" :key="g.v">
+                                <button type="button"
+                                        class="btn-secondary"
+                                        :aria-pressed="(gender === g.v).toString()"
+                                        @click="gender = g.v"
+                                        x-text="g.l"></button>
+                            </template>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </template>
-    </div>
+        </div>
+    </section>
+
+    <section class="page-section" data-block aria-labelledby="heading-daftar-absensi">
+        <div class="container stack-5">
+            <h2 id="heading-daftar-absensi" class="sr-only">Tabel kehadiran per rombel</h2>
+
+            <template x-if="groups.length === 0">
+                <p class="empty-state">Belum ada data siswa untuk saringan ini.</p>
+            </template>
+
+            <template x-for="g in groups" :key="g.kelas + '-' + g.rombel">
+                <div class="stack-3">
+                    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--sp-2);">
+                        <h2 x-text="'Kelas ' + g.kelas + ' — ' + g.rombel"></h2>
+                        <span class="caption tabular" x-text="g.students.length + ' siswa'"></span>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="center-col">No</th>
+                                    <th scope="col">Nama</th>
+                                    <th scope="col">Rayon</th>
+                                    <th scope="col" class="center-col">L/P</th>
+                                    <template x-for="(tgl, idx) in tanggal" :key="idx">
+                                        <th scope="col" class="center-col tabular">
+                                            <span x-text="'H' + (idx + 1)"></span>
+                                            <span class="caption" style="display: block;" x-show="tgl" x-text="shortDate(tgl)"></span>
+                                        </th>
+                                    </template>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template x-for="(s, idx) in g.students" :key="s.id">
+                                    <tr>
+                                        <td class="center-col tabular caption" x-text="idx + 1"></td>
+                                        <td class="fw-600" x-text="s.nama"></td>
+                                        <td class="caption" x-text="s.rayon || '—'"></td>
+                                        <td class="center-col" x-text="s.gender || '—'"></td>
+                                        <template x-for="(checked, h) in s.absensi" :key="h">
+                                            <td class="center-col">
+                                                <span class="status-text"
+                                                      :class="checked ? 'is-accent' : ''"
+                                                      x-text="checked ? 'Hadir' : '—'"></span>
+                                            </td>
+                                        </template>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </section>
 </div>
 
 @push('scripts')
