@@ -3,6 +3,9 @@
 @section('page_title', 'Manajemen Uang Sumbangan')
 
 @section('content')
+@if(request()->attributes->get('kurmaDisconnected') || request()->attributes->get('kurmaFailed:/sumbangan'))
+    <p class="container py-5 text-center" role="status">Laporan kas belum dapat dimuat. <a class="underline" href="{{ url()->current() }}">Muat ulang</a></p>
+@else
 <div class="grid lg:grid-cols-12 gap-6" x-data="adminSumbangan(@js($sumbanganList))">
     <div class="lg:col-span-5 surface-card p-6 space-y-5">
         <h2 class="font-bold text-base">Catat Sumbangan Masuk</h2>
@@ -29,7 +32,7 @@
     </div>
 
     <div class="lg:col-span-7 surface-card overflow-hidden">
-        <div class="px-6 py-4 bg-[#17120E] text-white flex justify-between items-center">
+        <div class="px-6 py-4 bg-emerald-950 text-white flex flex-wrap gap-3 justify-between items-center">
             <div>
                 <p class="font-mono text-[10px] uppercase tracking-widest text-amber-400">Total Dana Terkumpul</p>
                 <p class="text-xs text-zinc-400" x-text="items.length + ' transaksi'"></p>
@@ -57,6 +60,7 @@
     </div>
 </div>
 
+@endif
 @push('scripts')
 <script>
     function adminSumbangan(initial) {

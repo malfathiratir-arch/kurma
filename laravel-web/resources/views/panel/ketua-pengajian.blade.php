@@ -17,7 +17,7 @@
         </template>
     </div>
 
-    <div class="lg:col-span-8 space-y-5" x-show="selected">
+    <div class="lg:col-span-8 space-y-5" x-show="selected" id="rincian-pengajian">
         <div class="surface-card p-5 sm:p-6 space-y-4">
             <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-[-0.02em] text-[#1A120C] dark:text-white" x-text="selected?.tema"></h2>
             <p class="text-sm text-[#6B5748] dark:text-zinc-300" x-text="formatDate(selected?.tanggal) + ' · ' + (selected?.lokasi || '')"></p>
@@ -88,7 +88,7 @@
         return {
             list: list || [],
             currentUserId: uid,
-            selected: (list && list[0]) ? list[0] : null,
+            selected: window.initialAgenda(list),
             komentarText: '',
             sending: false,
             formatDate(d) { return window.formatTanggalID(d); },

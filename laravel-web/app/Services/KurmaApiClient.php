@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Http\UploadedFile;
@@ -12,9 +13,10 @@ class KurmaApiClient
     public function baseUrl(): string
     {
         $raw = trim((string) config('services.rust.url', 'http://127.0.0.1:8080'));
-        if ($raw !== '' && !str_starts_with($raw, 'http://') && !str_starts_with($raw, 'https://')) {
-            $raw = 'http://' . $raw;
+        if ($raw !== '' && ! str_starts_with($raw, 'http://') && ! str_starts_with($raw, 'https://')) {
+            $raw = 'http://'.$raw;
         }
+
         return rtrim($raw, '/');
     }
 
@@ -34,21 +36,38 @@ class KurmaApiClient
 
     public function get(string $path, array $query = []): array
     {
+        if (request()->attributes->get('kurmaDisconnected')) {
+            return [];
+        }
+
         try {
-            $res = $this->client()->get('/api' . $path, $query);
+            $res = $this->client()->get('/api'.$path, $query);
             if ($res->status() === 401 && session()->has('kurma_token')) {
                 session()->forget(['kurma_token', 'kurma_user']);
             }
-            return $res->successful() ? ($res->json() ?? []) : [];
-        } catch (\Throwable $e) {
+            if ($res->successful() && is_array($res->json())) {
+                return $res->json();
+            }
+
+            request()->attributes->set('kurmaFailed:'.$path, true);
+
+            return [];
+        } catch (ConnectionException $e) {
+            request()->attributes->set('kurmaDisconnected', true);
             report($e);
+
+            return [];
+        } catch (\Throwable $e) {
+            request()->attributes->set('kurmaFailed:'.$path, true);
+            report($e);
+
             return [];
         }
     }
 
     public function request(string $method, string $path, array $payload = [], ?string $token = null): Response
     {
-        $url = '/api' . $path;
+        $url = '/api'.$path;
         $client = $this->client($token);
 
         $res = match (strtoupper($method)) {
@@ -96,7 +115,7 @@ class KurmaApiClient
             }
         }
 
-        return $client->send(strtoupper($method), '/api' . $path, [
+        return $client->send(strtoupper($method), '/api'.$path, [
             'multipart' => $multipart,
         ]);
     }

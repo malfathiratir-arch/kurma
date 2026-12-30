@@ -1,6 +1,20 @@
 import Alpine from 'alpinejs';
+import {
+    createIcons, ChevronDown, ChevronLeft, ChevronRight, Menu, X, LogIn, Search,
+    BookOpen, Tent, ClipboardCheck, CalendarDays, Images, ArrowRight,
+    MapPin, Wallet, CalendarOff, BookOpenText, Eye, EyeOff, AudioLines, Map as MapIcon, Box, Table2,
+} from 'lucide';
+
+createIcons({ icons: {
+    ChevronDown, ChevronLeft, ChevronRight, Menu, X, LogIn, Search,
+    BookOpen, Tent, ClipboardCheck, CalendarDays, Images, ArrowRight,
+    MapPin, Wallet, CalendarOff, BookOpenText, Eye, EyeOff, AudioLines, Map: MapIcon, Box, Table2,
+} });
+
+import agendaCalendar from './calendar';
 
 window.Alpine = Alpine;
+Alpine.data('agendaCalendar', agendaCalendar);
 
 window.kurmaToast = function (message, type = 'success') {
     const root = document.getElementById('kurma-toast-root');

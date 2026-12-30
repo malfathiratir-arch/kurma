@@ -7,9 +7,14 @@
         <div class="container stack-4">
             <div class="stack-2">
                 <h1>Jadwal Pengajian Malam</h1>
-                <p class="caption prose">Pilih agenda untuk membaca pembagian ruangan, pemateri, pendamping, dan urutan acara.</p>
+                @if(count($pengajianList))
+                    <p class="caption prose">Pilih agenda untuk melihat denah, pemateri, pendamping, dan urutan acara.</p>
+                @else
+                    <p class="caption prose">{{ request()->attributes->get('kurmaDisconnected') || request()->attributes->get('kurmaFailed:/pengajian') ? 'Jadwal belum dapat dimuat.' : 'Belum ada jadwal pengajian.' }} Anda bisa mencoba denah dengan data contoh.</p>
+                @endif
             </div>
 
+            @if(count($pengajianList))
             <div class="card-subtle grid-2" style="align-items: end;">
                 <div class="field">
                     <label class="field-label" for="cari-pengajian">Cari tema, tempat, kelas, atau ruangan</label>
@@ -29,9 +34,34 @@
                     </div>
                 </div>
             </div>
+            @endif
         </div>
     </section>
 
+    @if(empty($pengajianList))
+        <section id="contoh-denah" class="page-section">
+            <div class="container">
+                @php
+                    $sample = [
+                        'tema' => 'Contoh denah ruangan',
+                        'pembagianRuang' => [
+                            ['namaRuang' => '201', 'kelas' => ['PPLG X-1'], 'pemateri' => 'Ustaz Ahmad', 'pendamping' => 'Fahmi, Rizki'],
+                            ['namaRuang' => '202', 'kelas' => ['DKV X-1'], 'pemateri' => 'Ustazah Maryam'],
+                            ['namaRuang' => '203', 'kelas' => ['TJKT X-1'], 'pemateri' => 'Ustaz Rafi'],
+                            ['namaRuang' => '204', 'kelas' => []],
+                            ['namaRuang' => '205', 'kelas' => ['HTL X-1'], 'pemateri' => 'Ustaz Ali'],
+                            ['namaRuang' => '206', 'kelas' => ['PPLG X-2'], 'pemateri' => 'Ustazah Aisyah'],
+                            ['namaRuang' => '301', 'kelas' => ['DKV XI-1'], 'pemateri' => 'Ustaz Hasan'],
+                            ['namaRuang' => '302', 'kelas' => ['TJKT XI-1'], 'pemateri' => 'Ustazah Zahra'],
+                        ],
+                    ];
+                @endphp
+                <div x-data="{ preview: @js($sample), spatialSource() { return this.preview; } }">
+                    @include('components.room-spatial-map', ['isSample' => true])
+                </div>
+            </div>
+        </section>
+    @else
     {{-- Daftar Agenda Bergaya Museum / Institusi (Garis horizontal 1px, tanpa kotak kartu) --}}
     <section class="page-section" data-block aria-labelledby="heading-daftar-pengajian">
         <div class="container stack-3">
@@ -190,12 +220,15 @@
             </div>
         </div>
     </section>
+    @endif
 </div>
 
 @push('scripts')
 <script>
     function guestPengajian(list) {
         const items = list || [];
+        const agendaId = new URLSearchParams(location.search).get('agenda');
+        const requested = items.find(p => String(p.id) === agendaId);
         const nearestUpcoming = items
             .filter(p => p.status === 'ongoing' || p.status === 'upcoming')
             .sort((a, b) => String(a.tanggal || '').localeCompare(String(b.tanggal || '')))[0];
@@ -203,7 +236,7 @@
             list: items,
             search: '',
             statusFilter: 'all',
-            selected: nearestUpcoming || items[0] || null,
+            selected: requested || nearestUpcoming || items[0] || null,
             spatialSource() { return this.selected; },
             selectAgenda(p) {
                 this.selected = p;

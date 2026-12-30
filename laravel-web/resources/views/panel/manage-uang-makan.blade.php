@@ -70,7 +70,7 @@
                 const ws = window.XLSX.utils.json_to_sheet(rows);
                 const wb = window.XLSX.utils.book_new();
                 window.XLSX.utils.book_append_sheet(wb, ws, 'Rekap Uang Makan');
-                window.XLSX.writeFile(wb, `Laporan_Uang_Makan_${new Date().toISOString().slice(0,10)}.xlsx`);
+                window.XLSX.writeFile(wb, `Laporan_Uang_Makan_${window.todayInBogor()}.xlsx`);
             },
             async hapus(id) {
                 if (!confirm('Hapus data ini?')) return;

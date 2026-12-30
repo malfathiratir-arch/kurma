@@ -1,0 +1,159 @@
+/* Opening scene shared by the public and role dashboards. */
+.kurma-intro[hidden] { display: none; }
+.kurma-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: grid;
+    place-items: center;
+    isolation: isolate;
+    background: radial-gradient(ellipse at 50% 39%, #5b2609 0%, #2b1209 44%, #170c08 90%);
+    color: #fff2cf;
+    animation: curtain-exit 2.2s both;
+}
+.intro-pattern {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    opacity: .13;
+    mask-image: radial-gradient(ellipse 55% 90% at center, transparent 30%, black 100%);
+    z-index: -1;
+}
+.intro-lockup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: min(76vw, 46svh, 380px);
+    text-align: center;
+    animation: kurma-lockup 2.2s cubic-bezier(.2,.74,.3,1) both;
+}
+.senja-window { display: block; width: 100%; height: auto; }
+.intro-name {
+    font: 500 clamp(32px,min(11vw,8svh),66px)/1.2 'Source Serif 4', Georgia, serif;
+    letter-spacing: .16em;
+    padding-left: .16em;
+    margin-top: 8px;
+    animation: kurma-lettering .68s .25s both;
+}
+.intro-school {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    white-space: nowrap;
+    margin-top: 11px;
+    color: #ffd376;
+    font: 600 clamp(9px,2.5vw,11px)/1.5 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    animation: kurma-lettering .55s .45s both;
+}
+.intro-school::before, .intro-school::after {
+    content: "";
+    width: min(8vw, 36px);
+    height: 1px;
+    background: currentColor;
+    opacity: .6;
+}
+.kurma-intro button {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    position: absolute;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    right: 5vw;
+    background: transparent;
+    border: none;
+    color: #ffdf99;
+    cursor: pointer;
+    font: 600 13px/1.5 var(--font-sans);
+    padding: 12px;
+}
+.kurma-intro button span { font-size: 20px; }
+.kurma-intro button:hover { color: white; }
+
+.senja-motion {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+}
+.has-photo .senja-motion { display: none; }
+.senja-lamps {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 9%;
+    max-width: 114px;
+    filter: drop-shadow(0 2px 2px #340b0040);
+}
+.senja-flock {
+    position: absolute;
+    width: 9%;
+    top: 17%;
+    left: 45%;
+    opacity: 0;
+}
+.panel-welcome .senja-flock { left: 53%; top: 10%; }
+.panel-welcome .senja-lamps { width: 7.6%; }
+.panel-welcome .welcome-text { position: relative; }
+.senja-chain { transform-origin: 0 0; }
+.senja-star, .senja-bird { transform-box: fill-box; transform-origin: center; }
+@media (max-width: 767px) {
+    .home-hero .senja-lamps { width: 14%; max-width: 65px; }
+    .home-hero .senja-flock { top: 71%; width: 12%; left: 19%; }
+}
+@media (max-width: 640px) {
+    .panel-welcome .senja-lamps { width: 18%; }
+    .panel-welcome .senja-flock { top: 65%; left: 19%; width: 12%; }
+    .panel-welcome h2 { max-width: 86%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .senja-animated .senja-sun { animation: bogor-sunrise 1.12s cubic-bezier(.2,.72,.25,1) both; }
+    .senja-animated .senja-city { animation: city-arrives .83s cubic-bezier(.2,.73,.2,1) both; }
+    .senja-animated .senja-outline { stroke-dasharray: 1080; animation: arch-trace 1.24s ease-out both; }
+    .senja-animated .senja-cloud { animation: high-clouds 2.1s ease-out both; }
+    .senja-animated .senja-star { animation: star-rise 1.25s var(--phase) ease-in-out 2; }
+    .senja-animated .senja-lights { animation: window-lights .55s .52s both; }
+    .senja-animated .senja-chain { animation: lamp-sway 2.35s ease-in-out 2; }
+    .senja-animated .senja-chain:last-child { animation-duration: 1.9s; animation-direction: reverse; }
+    .senja-animated .lamp-halo { animation: glow 1.6s ease-in-out 3; }
+    .senja-animated .senja-flock { animation: swallows 4.6s linear both; }
+    .senja-animated .senja-bird { animation: wings .58s var(--phase) ease-in-out 9; }
+    .kurma-entering :is(.senja-motion, .auth-art) * { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .kurma-intro, .senja-flock { display: none; }
+}
+@keyframes curtain-exit {
+    0%, 78% { opacity: 1; }
+    100% { opacity: 0; visibility: hidden; }
+}
+@keyframes kurma-lockup {
+    from { transform: translateY(12px) scale(.9); opacity: .2; }
+    42%, 78% { transform: none; opacity: 1; }
+    to { transform: translateY(-12px) scale(1.04); opacity: 0; }
+}
+@keyframes kurma-lettering { from { opacity: 0; transform: translateY(10px); } }
+@keyframes arch-trace { from { stroke-dashoffset: 1080; } to { stroke-dashoffset: 0; } }
+@keyframes bogor-sunrise { from { transform: translateY(128px); } }
+@keyframes city-arrives { from { transform: translateY(42px); opacity: .1; } }
+@keyframes high-clouds { from { transform: translateX(-32px); } }
+@keyframes star-rise { 0%,100% { transform: scale(1); } 50% { transform: scale(.34); opacity: .55; } }
+@keyframes window-lights { from { opacity: .08; } }
+@keyframes lamp-sway {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-6deg); }
+    75% { transform: rotate(5deg); }
+}
+@keyframes glow { 50% { opacity: .45; } }
+@keyframes swallows {
+    0% { transform: translate(-70%, 78%); opacity: 0; }
+    17%, 83% { opacity: .87; }
+    100% { transform: translate(190%, -30%); opacity: 0; }
+}
+@keyframes wings {
+    0%, 100% { transform: scaleY(1) rotate(6deg); }
+    50% { transform: scaleY(-.53) rotate(-4deg); }
+}

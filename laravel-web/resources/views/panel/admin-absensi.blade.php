@@ -4,47 +4,59 @@
 
 @section('content')
 <div class="space-y-6" x-data="adminAbsensi(@js($absensiList), @js($tanggalList))">
-    {{-- Toolbar --}}
-    <div class="surface-card p-5 space-y-4">
+    <div class="surface-card space-y-5 p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-                <input type="text" x-model="searchRombel" placeholder="Cari rombel..." class="k-input !w-48">
-                <template x-for="k in ['Semua','X','XI','XII']" :key="k">
-                    <button type="button" @click="filterKelas = k"
-                            :class="filterKelas === k ? 'bg-[#E07A16] text-white' : 'bg-[#F3EFE6] dark:bg-zinc-800'"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold"
-                            x-text="k === 'Semua' ? 'Semua Kelas' : 'Kelas ' + k"></button>
-                </template>
-                <template x-for="g in [{v:'Semua',l:'L + P'},{v:'L',l:'Laki'},{v:'P',l:'Perempuan'}]" :key="g.v">
-                    <button type="button" @click="filterGender = g.v"
-                            :class="filterGender === g.v ? 'bg-[#181A18] dark:bg-white text-white dark:text-[#181A18]' : 'bg-[#F3EFE6] dark:bg-zinc-800'"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold" x-text="g.l"></button>
-                </template>
+            <div>
+                <h2 class="text-base font-bold">Daftar siswa</h2>
+                <p class="panel-caption mt-1 text-xs" x-text="rows.length + ' siswa terdaftar'"></p>
             </div>
-
             <div class="flex flex-wrap gap-2">
-                <button type="button" @click="openTanggalModal()" class="k-btn-secondary !text-xs">Atur Tanggal H1–H5</button>
-                <button type="button" @click="openTambahModal()" class="k-btn-primary !text-xs">+ Tambah Siswa / Import Excel</button>
-                <button type="button" x-show="rows.length > 0" @click="hapusSemua()" class="k-btn-secondary !text-xs !text-red-700 dark:!text-red-300">Kosongkan Semua</button>
+                <button type="button" @click="openTanggalModal()" class="k-btn-secondary"><i data-lucide="calendar-days"></i>Atur tanggal H1–H5</button>
+                <button type="button" @click="openTambahModal()" class="k-btn-primary"><i data-lucide="plus"></i>Tambah siswa / impor Excel</button>
             </div>
+        </div>
+        <div class="grid items-end gap-3 border-t border-black/10 pt-4 sm:grid-cols-3 dark:border-white/10">
+            <label class="grid gap-1.5 text-xs font-semibold">Rombel
+                <input type="search" x-model="searchRombel" placeholder="Cari rombel" class="k-input">
+            </label>
+            <label class="grid gap-1.5 text-xs font-semibold">Tingkat
+                <select class="k-input" x-model="filterKelas">
+                    <option value="Semua">Semua kelas</option>
+                    @foreach(['X', 'XI', 'XII'] as $kelas)
+                        <option value="{{ $kelas }}">Kelas {{ $kelas }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <label class="grid gap-1.5 text-xs font-semibold">Jenis kelamin
+                <select class="k-input" x-model="filterGender">
+                    <option value="Semua">Semua siswa</option>
+                    <option value="L">Laki-laki</option>
+                    <option value="P">Perempuan</option>
+                </select>
+            </label>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3" x-show="rows.length">
+            <button type="button" class="text-xs font-bold text-emerald-700 dark:text-emerald-300" @click="searchRombel = ''; filterKelas = filterGender = 'Semua'">Atur ulang filter</button>
+            <button type="button" @click="hapusSemua()" class="text-xs font-semibold text-red-700 dark:text-red-300">Kosongkan semua data</button>
         </div>
     </div>
 
     {{-- Groups --}}
     <template x-if="groups.length === 0">
-        <div class="surface-card p-14 text-center text-sm text-[#6C726C]">Belum ada data absensi siswa.</div>
+        <div class="surface-card p-8 text-center text-sm panel-caption"
+             x-text="rows.length ? 'Tidak ada siswa yang cocok dengan filter.' : 'Belum ada data absensi siswa.'"></div>
     </template>
 
     <div class="space-y-5">
         <template x-for="g in groups" :key="g.kelas + '||' + g.rombel">
             <div class="surface-card overflow-hidden">
-                <div class="px-5 py-3.5 bg-[#F3EFE6]/70 dark:bg-[#1A1E1A] border-b border-[#E8E3DA] dark:border-[#262C26] flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 dark:bg-amber-500/20 text-[#C2600A] dark:text-amber-300" x-text="'Kelas ' + g.kelas"></span>
+                <div class="px-5 py-3.5 bg-emerald-50 dark:bg-teal-950 border-b border-emerald-100 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-700 text-white" x-text="'Kelas ' + g.kelas"></span>
                         <h3 class="font-bold text-sm text-[#16110D] dark:text-white" x-text="g.rombel"></h3>
-                        <span class="text-xs text-[#6C726C] dark:text-zinc-300" x-text="g.students.length + ' siswa'"></span>
+                        <span class="text-xs text-[#6C726C] dark:text-zinc-300" x-text="g.shown.length + ' dari ' + g.students.length + ' siswa'"></span>
                     </div>
-                    <div class="flex gap-1.5">
+                    <div class="flex flex-wrap gap-1.5">
                         <button type="button" @click="exportGroup(g)" class="k-btn-secondary !px-2.5 !py-1 !text-xs">Excel</button>
                         <button type="button" @click="openEditGroup(g)" class="k-btn-secondary !px-2.5 !py-1 !text-xs">Edit Grup</button>
                         <button type="button" @click="deleteGroup(g)" class="k-btn-secondary !px-2.5 !py-1 !text-xs !text-red-700 dark:!text-red-300">Hapus Grup</button>
@@ -77,12 +89,12 @@
                                     <td class="px-3 py-2.5 text-center font-bold text-[#16110D] dark:text-zinc-100" x-text="s.gender"></td>
                                     <template x-for="(val, h) in s.absensi" :key="h">
                                         <td class="px-2 py-2.5 text-center">
-                                            <input type="checkbox" :checked="val" @change="toggleCheck(s, h)"
-                                                   class="w-4 h-4 accent-[#E07A16] cursor-pointer">
+                                            <input type="checkbox" :aria-label="s.nama + ' H' + (h + 1)" :checked="val" @change="toggleCheck(s, h)"
+                                                   class="size-5 accent-emerald-700 cursor-pointer">
                                         </td>
                                     </template>
                                     <td class="px-3 py-2.5 text-center">
-                                        <button type="button" @click="deleteStudent(s.id)" class="text-red-600 dark:text-red-400 font-bold hover:underline">&times;</button>
+                                        <button type="button" :aria-label="'Hapus ' + s.nama" @click="deleteStudent(s.id)" class="text-red-600 dark:text-red-400 font-bold hover:underline">&times;</button>
                                     </td>
                                 </tr>
                             </template>
@@ -102,7 +114,7 @@
             </div>
             <div class="p-6 space-y-3">
                 <template x-for="(val, i) in draftTanggal" :key="i">
-                    <div class="flex items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
                         <span class="w-10 text-xs font-bold px-2 py-1 rounded bg-[#F3EFE6] dark:bg-zinc-800 text-center" x-text="'H' + (i+1)"></span>
                         <input type="date" x-model="draftTanggal[i]" class="k-input flex-1">
                     </div>
@@ -235,7 +247,8 @@
                     .map(g => ({
                         ...g,
                         shown: this.filterGender === 'Semua' ? g.students : g.students.filter(s => s.gender === this.filterGender)
-                    }));
+                    }))
+                    .filter(g => g.shown.length > 0);
             },
             shortDate(d) {
                 if (!d) return '';

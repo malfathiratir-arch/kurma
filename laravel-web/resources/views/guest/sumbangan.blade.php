@@ -33,6 +33,9 @@
         </div>
     </section>
 
+@if(request()->attributes->get('kurmaDisconnected') || request()->attributes->get('kurmaFailed:/sumbangan'))
+    <p class="container page-section" role="status">Laporan kas belum dapat dimuat. <a class="underline" href="{{ url()->current() }}">Muat ulang</a></p>
+@else
     <section class="page-section" data-block aria-labelledby="heading-saldo-kas">
         <div class="container stack-5">
             <h2 id="heading-saldo-kas" class="sr-only">Ringkasan keuangan</h2>
@@ -137,5 +140,6 @@
             @endif
         </div>
     </section>
+@endif
 </div>
 @endsection

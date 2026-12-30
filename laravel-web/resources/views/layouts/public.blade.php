@@ -13,7 +13,7 @@
     $seoDesc = trim($__env->yieldContent('meta_description', $orgName . ' — Jadwal pengajian malam, pembagian ruangan, gelar terpal, piket masjid, absensi siswa, catatan kas, dan struktur pengurus.'));
     $seoTitle = trim($__env->yieldContent('title', $orgName));
     $canonicalUrl = url()->current();
-    $ogImage = url('/media/makkah-hero.jpg');
+    $ogImage = url('/media/senja-bogor.webp');
     $schemaOrg = [
         '@context' => 'https://schema.org',
         '@graph' => [
@@ -59,18 +59,19 @@
     <link rel="icon" type="image/png" href="/media/logo-kurma.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,48,500;0,48,600;1,48,500&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
 </head>
-<body x-data="publicShell()" @keydown.escape.window="mobileOpen = false; moreOpen = false">
+<body style="--colonnade: url('/media/makkah-colonnade.jpg')" x-data="publicShell()" @keydown.escape.window="mobileOpen = false; moreOpen = false">
+    <x-kurma-intro />
     <a href="#konten-utama" class="skip-link">Langsung ke konten utama</a>
 
     <header class="site-header">
         <div class="container nav-bar">
             <a href="/" class="brand-link" aria-label="{{ $orgName }} — Beranda">
-                <span class="brand-mark" aria-hidden="true"></span>
-                <span>KURMA</span>
+                <img src="/media/logo-kurma.png" width="44" height="44" alt="">
+                <span>KURMA<small>SMK Wikrama Bogor</small></span>
             </a>
 
             <nav class="nav-desktop" aria-label="Navigasi utama">
@@ -96,7 +97,7 @@
                                 :aria-expanded="moreOpen.toString()"
                                 aria-controls="nav-more-menu"
                                 @click="moreOpen = !moreOpen">
-                            Lainnya
+                            Lainnya <i data-lucide="chevron-down"></i>
                         </button>
                         <div id="nav-more-menu" class="nav-dropdown" x-show="moreOpen" x-cloak>
                             <a href="/piket" @if(request()->is('piket')) aria-current="page" @endif>Jadwal piket</a>
@@ -111,7 +112,7 @@
                 @if($user)
                     <a href="{{ $panelUrl }}" class="btn-primary">Buka panel</a>
                 @else
-                    <a href="/login" class="btn-primary" @if(request()->is('login')) aria-current="page" @endif>Masuk</a>
+                    <a href="/login" class="btn-primary" @if(request()->is('login')) aria-current="page" @endif><i data-lucide="log-in"></i>Masuk</a>
                 @endif
             </nav>
 
@@ -126,7 +127,10 @@
                         :aria-expanded="mobileOpen.toString()"
                         aria-controls="nav-mobile"
                         @click="mobileOpen = !mobileOpen"
-                        x-text="mobileOpen ? 'Tutup' : 'Menu'">Menu</button>
+                        :aria-label="mobileOpen ? 'Tutup menu' : 'Buka menu'">
+                    <span x-show="!mobileOpen"><i data-lucide="menu"></i></span>
+                    <span x-show="mobileOpen" x-cloak><i data-lucide="x"></i></span>
+                </button>
             </div>
         </div>
 
@@ -149,6 +153,9 @@
     </header>
 
     <main id="konten-utama" tabindex="-1">
+        @if(!request()->is('/', 'uang-sumbangan') && request()->attributes->get('kurmaDisconnected'))
+            <p role="status" class="connection-note">Koneksi ke server terputus. <a href="{{ url()->current() }}">Coba lagi</a></p>
+        @endif
         @yield('content')
     </main>
 

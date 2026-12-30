@@ -4,22 +4,23 @@
 
 @section('content')
 <div class="space-y-6" x-data="manageUsers(@js($usersList), {{ $canManageAdmins ? 'true' : 'false' }})">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="surface-card flex flex-wrap items-center justify-between gap-4 p-4">
         <div class="flex flex-wrap items-center gap-2">
-            <input type="text" x-model="search" placeholder="Cari nama atau username..." class="k-input !w-64">
-            <div class="inline-flex p-1 rounded-xl bg-[#F3EFE6] dark:bg-[#1B1F1B] border border-[#E5DFD3] dark:border-[#2A2F2A]">
+            <input type="search" aria-label="Cari pengguna" x-model="search" placeholder="Cari nama atau username" class="k-input sm:w-64">
+            <div class="inline-flex flex-wrap p-1 rounded-xl bg-[#F3EFE6] dark:bg-[#1B1F1B] border border-[#E5DFD3] dark:border-[#2A2F2A]">
                 <template x-for="r in ['all','admin','panitia','ketua_kelas']" :key="r">
                     <button type="button" @click="filterRole = r"
                             :class="filterRole === r ? 'bg-white dark:bg-[#282E28] font-semibold' : 'text-[#6C726C]'"
-                            class="px-3 py-1 rounded-lg text-xs"
+                            class="px-2.5 py-2 rounded-lg text-xs" :aria-pressed="filterRole === r"
                             x-text="r === 'all' ? 'Semua' : roleLabel(r)"></button>
                 </template>
             </div>
         </div>
-        <button type="button" @click="openCreate()" class="k-btn-primary shrink-0">+ Tambah Akun</button>
+        <button type="button" @click="openCreate()" class="k-btn-primary shrink-0"><i data-lucide="plus"></i>Tambah akun</button>
     </div>
 
     <div class="surface-card overflow-hidden divide-y divide-[#EFECE4] dark:divide-[#262C26]">
+        <p class="panel-caption p-8 text-center text-sm" x-show="!filtered.length">Tidak ada pengguna yang cocok.</p>
         <template x-for="u in filtered" :key="u.id">
             <div class="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3.5 min-w-0">
@@ -35,7 +36,7 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <button type="button" @click="toggleAktif(u.id)" class="k-btn-secondary !px-3 !py-1.5 !text-xs"
                             x-text="u.aktif ? 'Nonaktifkan' : 'Aktifkan'"></button>
                     <button type="button" @click="openEdit(u)" class="k-btn-secondary !px-3 !py-1.5 !text-xs">Edit</button>
@@ -47,7 +48,7 @@
 
     {{-- Modal --}}
     <div x-show="showModal" style="display:none" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="surface-card w-full max-w-md overflow-hidden" @click.stop>
+        <div class="surface-card w-full max-w-md max-h-[90dvh] overflow-y-auto" @click.stop>
             <div class="px-6 py-4 border-b border-[#EFECE4] dark:border-[#262C26] flex justify-between items-center">
                 <h3 class="font-bold" x-text="editId ? 'Edit Pengguna' : 'Tambah Pengguna'"></h3>
                 <button type="button" @click="showModal = false">&times;</button>

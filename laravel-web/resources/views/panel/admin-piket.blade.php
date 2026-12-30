@@ -98,7 +98,7 @@
             form: { tanggal: '', petugas: [{ nis: '', nama: '', tugas: '', rombel: '', rayon: '', gender: 'Ikhwan' }] },
             openCreate() {
                 this.editId = null;
-                this.form = { tanggal: new Date().toISOString().slice(0, 10), petugas: [{ nis: '', nama: '', tugas: '', rombel: '', rayon: '', gender: 'Ikhwan' }] };
+                this.form = { tanggal: window.todayInBogor(), petugas: [{ nis: '', nama: '', tugas: '', rombel: '', rayon: '', gender: 'Ikhwan' }] };
                 this.showModal = true;
             },
             openEdit(g) {
@@ -147,7 +147,7 @@
                 const ws = window.XLSX.utils.json_to_sheet(rows);
                 const wb = window.XLSX.utils.book_new();
                 window.XLSX.utils.book_append_sheet(wb, ws, 'Jadwal Piket');
-                window.XLSX.writeFile(wb, `Jadwal_Piket_${new Date().toISOString().slice(0,10)}.xlsx`);
+                window.XLSX.writeFile(wb, `Jadwal_Piket_${window.todayInBogor()}.xlsx`);
             }
         };
     }

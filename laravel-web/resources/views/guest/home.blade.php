@@ -4,9 +4,18 @@
 @section('content')
 @php
     $orgName = $dashboard['namaOrganisasi'] ?? 'Organisasi Kurma';
-    $showMasukan = (bool) ($dashboard['showMasukan'] ?? true);
+    $offline = request()->attributes->get('kurmaDisconnected');
+    $agendaUnavailable = $offline || request()->attributes->get('kurmaFailed:/pengajian');
+    $cashUnavailable = $offline || request()->attributes->get('kurmaFailed:/sumbangan');
+    $showMasukan = !$offline && !request()->attributes->get('kurmaFailed:/dashboard') && (bool) ($dashboard['showMasukan'] ?? true);
 
     $haramainScenes = [
+        [
+            'url' => '/media/senja-bogor.webp',
+            'label' => 'Senja di Bogor',
+            'location' => 'Bogor, Jawa Barat',
+            'caption' => 'Ilustrasi masjid di perbukitan Bogor saat senja.',
+        ],
         [
             'url' => '/media/makkah-hero.jpg',
             'label' => 'Makkah Senja',
@@ -34,10 +43,10 @@
     ];
 
     foreach (($dashboard['fotoBanner'] ?? []) as $bf) {
-        if (!empty($bf['url']) && count($haramainScenes) < 6) {
+        if (!empty($bf['url']) && count($haramainScenes) < 7) {
             $haramainScenes[] = [
                 'url' => $bf['url'],
-                'label' => $bf['caption'] ?: 'Dokumentasi',
+                'label' => $bf['caption'] ?? 'Dokumentasi',
                 'location' => $bf['caption'] ?? 'Dokumentasi kegiatan',
                 'caption' => $bf['caption'] ?? 'Dokumentasi kegiatan organisasi.',
             ];
@@ -47,7 +56,7 @@
     $featuredPengajian = collect($pengajianList)
         ->filter(fn ($p) => in_array($p['status'] ?? '', ['ongoing', 'upcoming'], true))
         ->sortBy('tanggal')
-        ->first() ?? ($pengajianList[0] ?? null);
+        ->first();
 
     $recentPengajian = array_slice($pengajianList, 0, 5);
 
@@ -70,150 +79,107 @@
 @endphp
 
 <div x-data="homeDashboard(@js($featuredPengajian), @js($pengajianList), @js($haramainScenes))">
-    {{-- Hero Editorial Asimetris (Desktop 7:5, HP stack rapi — Agenda Terdekat langsung terlihat) --}}
-    <section class="home-hero">
-        <div class="container hero-grid">
-            <div>
+    <section class="home-hero" :class="{ 'has-photo': idx !== 0 }" aria-label="Beranda">
+        <img class="hero-scene" fetchpriority="high" src="{{ $haramainScenes[0]['url'] }}"
+             :src="scenes[idx].url" :alt="scenes[idx].caption">
+        <x-senja-motion />
+        <div class="container hero-inner">
+            <div class="hero-copy">
                 <p class="bismillah" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-                <h1 class="hero-headline">{{ $orgName }}</h1>
-                <p class="hero-lead">
-                    Pusat jadwal pengajian malam, peta pembagian ruangan, kegiatan masjid, dan catatan kas untuk jamaah serta pengurus.
-                </p>
+                <h1>@if($orgName === 'Organisasi Kurma')Organisasi <span>Kurma</span>@else{{ $orgName }}@endif</h1>
+                <p class="hero-lead">Jadwal pengajian, pembagian ruang, dan kegiatan Masjid Al-Ikram di SMK Wikrama Bogor.</p>
 
-                {{-- Satu Bar Kontrol Terpadu: Cek Cepat & Pilihan Foto Makkah --}}
-                <div class="hero-control-bar">
-                    <div class="field">
-                        <label class="field-label" for="cek-cepat-ruangan">Cek cepat ruangan</label>
-                        <div class="pass-row">
-                            <input id="cek-cepat-ruangan"
-                                   type="search"
-                                   x-model="quickClass"
-                                   placeholder="Kelas, nomor ruang, atau pemateri"
-                                   class="field-input">
-                            <button type="button"
-                                    class="btn-secondary"
-                                    x-show="quickClass.trim().length > 0"
-                                    x-cloak
-                                    @click="quickClass = ''">Hapus</button>
-                        </div>
+                <div class="room-search" @click.outside="showResults = false" @keydown.escape="showResults = false">
+                    <form role="search" @submit.prevent="showResults = true; $refs.query.focus()">
+                        <i data-lucide="search"></i>
+                        <input type="search" x-ref="query" x-model="quickClass" aria-label="Cari kelas, nomor ruang, atau pemateri"
+                               placeholder="Cari kelas atau ruang" @input="showResults = true" @focus="showResults = true">
+                        <button class="btn-primary">Cari ruang</button>
+                    </form>
+                    <div class="room-results" x-show="showResults" x-cloak aria-live="polite">
+                        <template x-for="(rm, i) in quickMatches.slice(0, 5)" :key="i">
+                            <a :href="'/pengajian?agenda=' + encodeURIComponent(rm.agendaId) + '#rincian-pengajian'">
+                                <strong x-text="rm.namaRuang + ' · ' + detectFloor(rm)"></strong>
+                                <span class="caption" x-text="[rm._tema, (rm.kelas || []).join(', '), rm.pemateri].filter(Boolean).join(' · ')"></span>
+                            </a>
+                        </template>
+                        <p x-show="!quickClass.trim()">Ketik nama kelas, nomor ruang, atau nama pemateri.</p>
+                        <p x-show="quickClass.trim() && !quickMatches.length">{{ $agendaUnavailable ? 'Data ruangan belum dapat dimuat.' : 'Ruang tidak ditemukan. Coba nama kelas atau pemateri lain.' }}</p>
                     </div>
-
-                    <div class="field">
-                        <label class="field-label" for="pilih-haramain-hero">Tampilan foto Haramain</label>
-                        <select id="pilih-haramain-hero"
-                                class="field-select"
-                                :value="idx"
-                                @change="idx = Number($event.target.value)">
-                            <template x-for="(scene, i) in scenes" :key="i">
-                                <option :value="i" x-text="scene.label"></option>
-                            </template>
-                        </select>
-                    </div>
-                </div>
-
-                {{-- Hasil Cek Cepat Langsung di Bawah Bar Kontrol --}}
-                <div x-show="quickClass.trim().length > 0" x-cloak style="margin-top: var(--sp-3);">
-                    <template x-if="quickMatches.length > 0">
-                        <ul class="lined-list" aria-live="polite">
-                            <template x-for="(rm, i) in quickMatches.slice(0, 5)" :key="i">
-                                <li class="lined-item is-interactive" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--sp-2);">
-                                    <div>
-                                        <span class="serif-title tabular" x-text="'R. ' + rm.namaRuang"></span>
-                                        <span class="caption" x-text="' (' + detectFloor(rm) + ') — ' + ((rm.kelas || []).join(', ') || 'Belum ada kelas')"></span>
-                                        <span class="caption" x-show="rm.pemateri" x-text="' · ' + rm.pemateri"></span>
-                                    </div>
-                                    <a href="#denah-ruangan" class="btn-link">Lihat di denah</a>
-                                </li>
-                            </template>
-                        </ul>
-                    </template>
-                    <template x-if="quickMatches.length === 0">
-                        <p class="caption" role="status">Tidak ditemukan ruangan yang sesuai pada jadwal aktif.</p>
-                    </template>
                 </div>
             </div>
-
-            {{-- Papan Warta Institusi: Agenda Terdekat --}}
-            <aside class="notice-board stack-3" aria-labelledby="heading-agenda-terdekat">
-                <div class="notice-board-head">
-                    <h2 id="heading-agenda-terdekat" style="font-size: var(--fs-h3);">Agenda terdekat</h2>
-                    @if($featuredPengajian)
-                        @php $isOngoing = ($featuredPengajian['status'] ?? '') === 'ongoing'; @endphp
-                        <span class="status-badge {{ $isOngoing ? 'is-accent' : '' }}">
-                            <span class="{{ $isOngoing ? 'geo-dot' : 'geo-diamond' }}" aria-hidden="true"></span>
-                            <span>{{ \App\Support\KurmaFormat::statusLabel($featuredPengajian['status'] ?? '') }}</span>
-                        </span>
-                    @endif
+            <div class="scene-controls">
+                <div class="scene-dots">
+                    @foreach($haramainScenes as $scene)
+                        <button type="button" @click="idx = {{ $loop->index }}" aria-label="{{ $scene['label'] }}"
+                                :aria-pressed="idx === {{ $loop->index }}"></button>
+                    @endforeach
                 </div>
+                <button type="button" class="play-murottal" @click="toggleAudio()" :aria-pressed="audioPlaying" x-show="idx === 0">
+                    <i data-lucide="audio-lines"></i><span x-text="audioPlaying ? 'Jeda murottal' : 'Putar murottal'"></span>
+                </button>
+                <span x-show="idx !== 0" class="scene-title" aria-live="polite"><i data-lucide="map-pin"></i><span x-text="scenes[idx].location"></span></span>
+                <button class="scene-nav" type="button" @click="idx = (idx + scenes.length - 1) % scenes.length" aria-label="Foto sebelumnya"><i data-lucide="chevron-left"></i></button>
+                <button class="scene-nav" type="button" @click="idx = (idx + 1) % scenes.length" aria-label="Foto berikutnya"><i data-lucide="chevron-right"></i></button>
+            </div>
+        </div>
+    </section>
 
+    <div class="container">
+        <nav class="shortcuts" aria-label="Akses cepat">
+            @foreach([
+                ['/pengajian', 'book-open', 'Pengajian'],
+                ['/terpal', 'tent', 'Gelar terpal'],
+                ['/absen', 'clipboard-check', 'Absensi'],
+                ['/piket', 'calendar-days', 'Jadwal piket'],
+                ['/dakwah', 'book-open-text', 'Dakwah'],
+                ['/galeri', 'images', 'Galeri foto'],
+            ] as [$link, $icon, $title])
+                <a href="{{ $link }}"><span><i data-lucide="{{ $icon }}"></i></span>{{ $title }}</a>
+            @endforeach
+        </nav>
+        <div class="overview">
+            <div class="overview-stack">
+            <section class="card agenda" aria-labelledby="agenda-title">
+                <div class="overview-head">
+                    <h2 id="agenda-title"><i data-lucide="calendar-days"></i>Agenda terdekat</h2>
+                    <a href="/pengajian">Lihat semua <i data-lucide="arrow-right"></i></a>
+                </div>
                 @if($featuredPengajian)
-                    <div class="stack-2">
-                        <div class="stack-1">
-                            <p class="notice-date-hero">{{ \App\Support\KurmaFormat::tanggal($featuredPengajian['tanggal'] ?? null) }}</p>
-                            @if($firstTimeOf($featuredPengajian) !== '—')
-                                <p class="caption tabular fw-600" style="color: var(--accent);">Mulai pukul {{ $firstTimeOf($featuredPengajian) }}</p>
-                            @endif
+                    <div class="agenda-content">
+                        <div class="stack-2">
+                            <p class="caption fw-600">{{ \App\Support\KurmaFormat::tanggal($featuredPengajian['tanggal'] ?? null) }} · {{ \App\Support\KurmaFormat::statusLabel($featuredPengajian['status'] ?? '') }}</p>
+                            <h3>{{ $featuredPengajian['tema'] }}</h3>
+                            <p class="caption">{{ implode(' · ', array_filter([$firstTimeOf($featuredPengajian), $featuredPengajian['lokasi'] ?? '', $firstSpeakerOf($featuredPengajian)])) }}</p>
+                            <p class="caption">{{ count($featuredPengajian['pembagianRuang'] ?? []) }} ruang · {{ count($featuredPengajian['daftarKelas'] ?? []) }} kelas · {{ count($featuredPengajian['jadwal'] ?? []) }} sesi</p>
                         </div>
-
-                        <p class="serif-title" style="font-size: 20px;">{{ $featuredPengajian['tema'] }}</p>
-
-                        <div class="agenda-meta-row">
-                            @if($firstSpeakerOf($featuredPengajian) !== '')
-                                <span>Pemateri: {{ $firstSpeakerOf($featuredPengajian) }}</span>
-                            @endif
-                            @if(!empty($featuredPengajian['lokasi']))
-                                <span>Tempat: {{ $featuredPengajian['lokasi'] }}</span>
-                            @endif
-                        </div>
-                    </div>
-
-                    <div class="notice-metrics">
-                        <div>
-                            <span class="notice-metric-val">{{ count($featuredPengajian['pembagianRuang'] ?? []) }}</span>
-                            <span class="caption">Ruang</span>
-                        </div>
-                        <div>
-                            <span class="notice-metric-val">{{ count($featuredPengajian['daftarKelas'] ?? []) }}</span>
-                            <span class="caption">Kelas</span>
-                        </div>
-                        <div>
-                            <span class="notice-metric-val">{{ count($featuredPengajian['jadwal'] ?? []) }}</span>
-                            <span class="caption">Sesi</span>
-                        </div>
-                    </div>
-
-                    <div class="btn-row" style="justify-content: space-between;">
-                        <a href="#denah-ruangan" class="btn-primary">Buka peta ruangan</a>
-                        <a href="/pengajian" class="btn-link">Lihat rincian</a>
+                        @if(!empty($featuredPengajian['pembagianRuang']))
+                            <a class="btn-secondary" href="#denah-ruangan">Buka denah</a>
+                        @else
+                            <a class="btn-secondary" href="/pengajian">Lihat rincian</a>
+                        @endif
                     </div>
                 @else
-                    <p class="text-muted">Belum ada agenda.</p>
+                    <div class="agenda-empty">
+                        <i data-lucide="calendar-off"></i>
+                        <div>
+                            <strong>{{ $agendaUnavailable ? 'Jadwal belum dapat dimuat' : 'Belum ada agenda mendatang' }}</strong>
+                            <p class="caption">{{ $agendaUnavailable ? 'Periksa koneksi ke server dan coba lagi.' : 'Jadwal pengajian berikutnya akan tampil di sini.' }}</p>
+                        </div>
+                        @if($agendaUnavailable)<a class="btn-secondary" href="/">Coba lagi</a>@endif
+                    </div>
                 @endif
-            </aside>
-        </div>
-    </section>
-
-    {{-- Bingkai Editorial Foto Haramain (Rasio tetap 21:9 desktop / 16:9 HP, keterangan di bawah foto) --}}
-    <section class="page-section is-subtle" data-block aria-labelledby="heading-haramain">
-        <div class="container stack-3">
-            <div class="section-head" style="margin-bottom: 0;">
-                <h2 id="heading-haramain" style="font-size: var(--fs-h3);">Arsip foto Masjidil Haram dan Masjid Nabawi</h2>
-                <a href="/galeri" class="btn-link">Lihat galeri kegiatan</a>
+            </section>
+            <section class="card cash-summary">
+                <h2><i data-lucide="wallet"></i>Kas organisasi</h2>
+                <p>Total sumbangan tercatat</p>
+                <strong class="tabular">{{ $cashUnavailable ? '—' : \App\Support\KurmaFormat::rupiah($totalSumbangan) }}</strong>
+                <a href="/uang-sumbangan">Lihat laporan kas <i data-lucide="arrow-right"></i></a>
+            </section>
             </div>
-
-            <figure class="editorial-figure is-wide">
-                <img :src="scenes[idx]?.url"
-                     :alt="scenes[idx]?.location || 'Masjidil Haram'"
-                     width="1280"
-                     height="548"
-                     loading="lazy">
-                <figcaption>
-                    <span class="fw-600" style="color: var(--ink);" x-text="scenes[idx]?.location || ''"></span>
-                    <span x-text="scenes[idx]?.caption || ''"></span>
-                </figcaption>
-            </figure>
+            <x-agenda-calendar :events="$pengajianList" href="/pengajian" />
         </div>
-    </section>
+    </div>
 
     {{-- 01. Peta Pembagian Ruangan (Gaya Denah Arsitektural) --}}
     @if($featuredPengajian && !empty($featuredPengajian['pembagianRuang']))
@@ -223,7 +189,6 @@
         <div class="container stack-4">
             <div class="section-head" style="margin-bottom: 0;">
                 <div>
-                    <span class="section-index">01</span>
                     <h2 id="heading-peta-ruangan">Peta pembagian ruangan</h2>
                 </div>
                 <a href="/pengajian" class="btn-link">Lihat semua jadwal pengajian</a>
@@ -233,18 +198,17 @@
     </section>
     @endif
 
+    @if($recentPengajian)
     {{-- 02. Daftar Agenda Pengajian (Gaya Jadwal Museum / Institusi) --}}
     <section class="page-section is-subtle" data-block aria-labelledby="heading-daftar-agenda">
         <div class="container">
             <div class="section-head">
                 <div>
-                    <span class="section-index">02</span>
                     <h2 id="heading-daftar-agenda">Jadwal pengajian terkini</h2>
                 </div>
                 <a href="/pengajian" class="btn-link">Buka seluruh jadwal</a>
             </div>
 
-            @if(count($recentPengajian) > 0)
                 <ul class="lined-list">
                     @foreach($recentPengajian as $p)
                         @php
@@ -259,7 +223,7 @@
                             </div>
 
                             <div class="stack-1">
-                                <a href="/pengajian" class="museum-title">{{ $p['tema'] }}</a>
+                                <a href="/pengajian?agenda={{ $p['id'] }}#rincian-pengajian" class="museum-title">{{ $p['tema'] }}</a>
                                 <p class="caption tabular">{{ count($p['pembagianRuang'] ?? []) }} ruang &middot; {{ count($p['daftarKelas'] ?? []) }} kelas</p>
                             </div>
 
@@ -279,40 +243,27 @@
                         </li>
                     @endforeach
                 </ul>
-            @else
-                <p class="empty-state">Belum ada agenda.</p>
-            @endif
         </div>
     </section>
 
-    {{-- 03. Ringkasan Kas & Direktori Layanan Masjid --}}
-    <section class="page-section has-double-rule" data-block aria-labelledby="heading-kas-layanan">
-        <div class="container grid-2">
-            <div class="card card-accent stack-3">
-                <div>
-                    <span class="section-index">03</span>
-                    <h2 id="heading-kas-layanan">Transparansi kas</h2>
-                </div>
-                <div class="stack-1">
-                    <p class="caption">Saldo tercatat saat ini</p>
-                    <p class="ledger-balance">{{ \App\Support\KurmaFormat::rupiah($totalSumbangan) }}</p>
-                </div>
-                <p class="caption prose">Mencakup pemasukan infaq, dana takziah, dan dana kegiatan organisasi yang dapat dipantau secara terbuka.</p>
-                <div>
-                    <a href="/uang-sumbangan" class="btn-secondary">Lihat laporan kas lengkap</a>
-                </div>
-            </div>
+    @endif
 
+    <section class="page-section" data-block>
+        <div class="container grid-2">
+            <a href="/galeri" class="gallery-cover">
+                <img src="/media/madinah-courtyard.jpg" loading="lazy" alt="">
+                <span>Galeri kegiatan <i data-lucide="arrow-right"></i></span>
+            </a>
             <div class="stack-3">
                 <h2>Direktori kegiatan dan layanan</h2>
                 <ul class="lined-list">
                     <li class="lined-item is-interactive" style="display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline;">
                         <a href="/terpal" class="fw-600">Gelar terpal</a>
-                        <span class="caption tabular">{{ $totalTerpal }} penempatan</span>
+                        <span class="caption tabular">{{ $offline ? '—' : $totalTerpal }} penempatan</span>
                     </li>
                     <li class="lined-item is-interactive" style="display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline;">
                         <a href="/absen" class="fw-600">Rekap absensi siswa</a>
-                        <span class="caption tabular">{{ $totalSiswa }} siswa tercatat</span>
+                        <span class="caption tabular">{{ $offline ? '—' : $totalSiswa }} siswa tercatat</span>
                     </li>
                     <li class="lined-item is-interactive" style="display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline;">
                         <a href="/piket" class="fw-600">Jadwal piket masjid</a>
@@ -320,7 +271,7 @@
                     </li>
                     <li class="lined-item is-interactive" style="display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline;">
                         <a href="/organisasi" class="fw-600">Struktur organisasi</a>
-                        <span class="caption tabular">{{ count($pengurusList) }} personil</span>
+                        <span class="caption tabular">{{ $offline ? '—' : count($pengurusList) }} pengurus</span>
                     </li>
                     <li class="lined-item is-interactive" style="display: flex; justify-content: space-between; gap: var(--sp-3); align-items: baseline;">
                         <a href="/dakwah" class="fw-600">Dakwah dan Al-Quran 30 juz</a>
@@ -341,7 +292,6 @@
         <div class="container grid-2">
             <div class="card stack-3">
                 <div>
-                    <span class="section-index">04</span>
                     <h2 id="heading-masukan">Kotak masukan jamaah</h2>
                 </div>
                 <p class="caption prose">Sampaikan saran atau catatan terkait pelaksanaan pengajian dan kegiatan masjid.</p>
@@ -411,6 +361,7 @@
             scenes: scenes || [],
             idx: 0,
             quickClass: '',
+            showResults: false,
             pendampingTags(rm) {
                 if (!rm) return [];
                 if (Array.isArray(rm.pendampingList) && rm.pendampingList.length > 0) return rm.pendampingList;
@@ -434,7 +385,7 @@
                             || String(rm.pemateri || '').toLowerCase().includes(q)
                             || this.pendampingTags(rm).some(pd => pd.toLowerCase().includes(q))
                             || (rm.kelas || []).some(c => String(c).toLowerCase().includes(q));
-                        if (match) hits.push({ ...rm, _tema: p.tema });
+                        if (match) hits.push({ ...rm, _tema: p.tema, agendaId: p.id });
                     });
                 });
                 return hits;

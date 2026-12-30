@@ -6,7 +6,7 @@
 <div class="space-y-5" x-data="managePengajian(@js($pengajianList), {{ $canEditPembina ? 'true' : 'false' }})">
     <div class="glass-title-band px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-            <p class="text-xs sm:text-sm text-[#4A382B] dark:text-zinc-300">Kelola agenda pengajian malam, atur 1 pemateri &amp; 3+ pendamping ruangan (bisa diacak otomatis), serta dokumentasi foto.</p>
+            <p class="text-xs sm:text-sm text-[#4A382B] dark:text-zinc-300">Atur jadwal, pemateri, pendamping ruangan, dan foto pengajian.</p>
         </div>
         <button type="button" @click="openCreate()" class="k-btn-primary shrink-0 w-full sm:w-auto">
             <i data-lucide="plus" class="w-4 h-4"></i> Tambah Pengajian
@@ -15,18 +15,18 @@
 
     <div class="grid lg:grid-cols-12 gap-5">
         {{-- Left Agenda Rail --}}
-        <div class="lg:col-span-3 space-y-2.5">
+        <div class="space-y-2.5" :class="list.length ? 'lg:col-span-3' : 'lg:col-span-full'">
             <template x-if="list.length === 0">
                 <div class="surface-card p-10 text-center text-sm text-[#6B5748] dark:text-zinc-400">Belum ada jadwal pengajian.</div>
             </template>
             <template x-for="p in list" :key="p.id">
                 <button type="button" @click="selected = p"
                         :class="selected?.id === p.id
-                            ? 'bg-gradient-to-br from-amber-500/25 via-orange-600/16 to-black/30 border-amber-300/60 shadow-[inset_0_1.5px_0_rgba(255,244,224,0.45),0_14px_28px_-14px_rgba(224,122,22,0.42)]'
-                            : 'surface-card hover:border-amber-300/45'"
+                            ? 'bg-emerald-50 dark:bg-emerald-900/40 border-emerald-600 dark:border-emerald-400'
+                            : 'surface-card hover:border-emerald-500'"
                         class="w-full text-left p-4 rounded-[22px] border backdrop-blur-2xl transition-all cursor-pointer">
-                    <div class="flex items-center justify-between gap-2 mb-1.5">
-                        <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300" x-text="p.status"></span>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300" x-text="({upcoming:'Akan datang',ongoing:'Berlangsung',selesai:'Selesai'})[p.status] || p.status"></span>
                         <span class="text-[11px] text-[#5C493A] dark:text-zinc-400" x-text="window.formatTanggalID(p.tanggal)"></span>
                     </div>
                     <p class="font-bold text-sm text-[#16110D] dark:text-white" x-text="p.tema"></p>
@@ -36,7 +36,7 @@
         </div>
 
         {{-- Wide Detail Workspace --}}
-        <div class="lg:col-span-9 space-y-5" x-show="selected">
+        <div class="lg:col-span-9 space-y-5" x-show="selected" id="rincian-pengajian">
             <div class="surface-card p-5 sm:p-6 space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-black/10 dark:border-white/10 pb-4">
                     <div class="min-w-0">
@@ -45,7 +45,7 @@
                     </div>
                     <div class="flex gap-2 shrink-0 w-full sm:w-auto">
                         <button type="button" @click="openEdit(selected)" class="k-btn-primary !py-2 !px-4 !text-xs flex-1 sm:flex-none">
-                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit Jadwal &amp; Ruang
+                            <i data-lucide="pen-line" class="w-3.5 h-3.5"></i> Edit Jadwal &amp; Ruang
                         </button>
                         <button type="button" @click="hapus(selected.id)" class="k-btn-secondary !py-2 !px-4 !text-xs !text-red-700 dark:!text-red-400 flex-1 sm:flex-none">Hapus</button>
                     </div>
@@ -53,7 +53,7 @@
 
                 <div class="space-y-4 text-xs">
                     <div>
-                        <p class="font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-2">Kelas Peserta</p>
+                        <p class="font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 mb-2">Kelas Peserta</p>
                         <div class="flex flex-wrap gap-1.5">
                             <template x-for="(k, i) in (selected?.daftarKelas || [])" :key="i">
                                 <span class="px-3 py-1 rounded-full bg-white/10 border border-white/10 font-semibold text-[#16110D] dark:text-zinc-100" x-text="k"></span>
@@ -62,12 +62,12 @@
                     </div>
 
                     <div>
-                        <p class="font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-2">Pembagian Ruang, Pemateri &amp; Pendamping</p>
+                        <p class="font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 mb-2">Pembagian Ruang, Pemateri &amp; Pendamping</p>
                         <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
                             <template x-for="(r, i) in (selected?.pembagianRuang || [])" :key="i">
                                 <div class="p-4 rounded-[22px] surface-muted hover:-translate-y-0.5 space-y-2">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span class="px-3 py-0.5 rounded-full bg-gradient-to-b from-amber-500 to-orange-600 text-white border border-amber-200/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] font-mono font-bold text-[11px]" x-text="'R. ' + r.namaRuang"></span>
+                                        <span class="px-3 py-0.5 rounded-full bg-emerald-700 text-white border border-amber-200/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)] font-mono font-bold text-[11px]" x-text="'R. ' + r.namaRuang"></span>
                                         <span class="text-[10px] font-semibold text-[#6B5748] dark:text-zinc-300" x-text="r.lantai || ''"></span>
                                     </div>
                                     <p class="font-bold text-xs text-[#16110D] dark:text-white" x-text="(r.kelas || []).join(', ')"></p>
@@ -86,7 +86,7 @@
                 {{-- Upload Foto Pengajian --}}
                 <div class="pt-4 border-t border-black/10 dark:border-white/10 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <p class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Dokumentasi / Poster</p>
+                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Dokumentasi / Poster</p>
                         <label class="k-btn-secondary !py-2 !px-3.5 !text-xs cursor-pointer self-start sm:self-auto">
                             <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                             <span x-text="uploadingFoto ? 'Mengunggah...' : 'Upload Foto'"></span>
@@ -125,16 +125,16 @@
 
     {{-- Modal Create / Edit --}}
     <div x-show="showModal" style="display:none" class="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
-        <div class="surface-dark w-full max-w-5xl max-h-[92dvh] flex flex-col overflow-hidden shadow-[inset_0_1.5px_0_rgba(255,248,236,0.42),0_32px_80px_-16px_rgba(0,0,0,0.92)]" @click.stop>
+        <div class="surface-card w-full max-w-5xl max-h-[92dvh] flex flex-col overflow-hidden shadow-[inset_0_1.5px_0_rgba(255,248,236,0.42),0_32px_80px_-16px_rgba(0,0,0,0.92)]" @click.stop>
             <div class="px-4 sm:px-6 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
                 <h3 class="font-display font-bold text-base" x-text="editId ? 'Edit Pengajian Malam' : 'Tambah Pengajian Malam'"></h3>
-                <button type="button" @click="showModal = false" class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-zinc-300 hover:text-white cursor-pointer">&times;</button>
+                <button type="button" @click="showModal = false" class="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center panel-caption cursor-pointer" aria-label="Tutup formulir">&times;</button>
             </div>
 
             <div class="px-4 sm:px-6 pt-3 border-b border-black/10 dark:border-white/10 flex gap-3 overflow-x-auto no-scrollbar text-xs shrink-0">
                 <template x-for="t in ['info','jadwal','panitia','ruang']" :key="t">
                     <button type="button" @click="tab = t"
-                            :class="tab === t ? 'border-[#E07A16] text-amber-600 dark:text-amber-400 font-bold' : 'border-transparent text-[#6B5748] dark:text-zinc-400'"
+                            :class="tab === t ? 'border-[#E07A16] text-emerald-700 dark:text-emerald-300 font-bold' : 'border-transparent text-[#6B5748] dark:text-zinc-400'"
                             class="pb-2.5 px-2 border-b-2 whitespace-nowrap cursor-pointer"
                             x-text="t === 'info' ? 'Info & Kelas' : (t === 'jadwal' ? 'Rundown' : (t === 'panitia' ? 'Panitia & Petugas' : 'Ruang & Acak'))"></button>
                 </template>
@@ -337,7 +337,7 @@
 <script>
     function managePengajian(initial, canEditPembina) {
         const blankForm = () => ({
-            tanggal: new Date().toISOString().slice(0, 10),
+            tanggal: window.todayInBogor(),
             tema: '',
             lokasi: 'Aula Utama',
             status: 'upcoming',
@@ -362,7 +362,7 @@
 
         return {
             list: initial || [],
-            selected: (initial && initial[0]) ? initial[0] : null,
+            selected: window.initialAgenda(initial),
             canEditPembina,
             showModal: false,
             editId: null,

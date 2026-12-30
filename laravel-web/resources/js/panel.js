@@ -1,8 +1,23 @@
 import Alpine from 'alpinejs';
 import * as XLSX from 'xlsx';
-import { createIcons, icons } from 'lucide';
+import {
+    createIcons, LayoutDashboard, MoonStar, Tent, Wallet, Images, Users, HandCoins, ClipboardCheck,
+    UserCheck, Building2, SlidersHorizontal, X, ExternalLink, LogOut, Menu, Search,
+    Sun, Moon, Image, CalendarDays, ArrowRight, Settings, BookOpen, Inbox, UserRoundPlus,
+    Download, PenLine, Plus, Shuffle, Upload, ArrowUpRight, ChevronLeft, ChevronRight, Clock, MapPin,
+} from 'lucide';
+
+const icons = {
+    LayoutDashboard, MoonStar, Tent, Wallet, Images, Users, HandCoins, ClipboardCheck,
+    UserCheck, Building2, SlidersHorizontal, X, ExternalLink, LogOut, Menu, Search,
+    Sun, Moon, Image, CalendarDays, ArrowRight, Settings, BookOpen, Inbox, UserRoundPlus,
+    Download, PenLine, Plus, Shuffle, Upload, ArrowUpRight, ChevronLeft, ChevronRight, Clock, MapPin,
+};
+
+import agendaCalendar from './calendar';
 
 window.Alpine = Alpine;
+Alpine.data('agendaCalendar', agendaCalendar);
 window.XLSX = XLSX;
 window.refreshLucideIcons = () => createIcons({ icons });
 
@@ -57,11 +72,22 @@ window.kurmaToast = function (message, type = 'success') {
     setTimeout(() => item.remove(), 3600);
 };
 
+window.initialAgenda = (events) => {
+    const id = new URLSearchParams(location.search).get('agenda');
+    return events?.find(item => String(item.id) === id) ?? events?.[0] ?? null;
+};
+
+const bogorDate = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+window.todayInBogor = () => bogorDate.format(new Date());
+
 window.formatTanggalID = function (dateStr) {
     if (!dateStr) return '—';
     const d = new Date(dateStr);
     if (Number.isNaN(d.getTime())) return dateStr;
     return d.toLocaleDateString('id-ID', {
+        timeZone: 'Asia/Jakarta',
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -75,6 +101,4 @@ window.formatRupiah = function (num) {
 
 Alpine.start();
 
-document.addEventListener('DOMContentLoaded', () => {
-    window.refreshLucideIcons();
-});
+window.refreshLucideIcons();

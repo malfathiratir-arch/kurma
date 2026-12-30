@@ -8,6 +8,19 @@ class DashboardController extends Controller
 {
     public function __construct(private readonly KurmaApiClient $api) {}
 
+    /** @return list<array{id: mixed, tema: string, tanggal: string, status: string, lokasi: string, waktu: string}> */
+    private function agendaSummaries(array $events): array
+    {
+        return array_map(static fn (array $event): array => [
+            'id' => $event['id'],
+            'tema' => $event['tema'],
+            'tanggal' => substr($event['tanggal'] ?? '', 0, 10),
+            'status' => $event['status'] ?? '',
+            'lokasi' => $event['lokasi'] ?? '',
+            'waktu' => $event['jadwal'][0]['waktu'] ?? '',
+        ], $events);
+    }
+
     // ── KETUA KELAS ───────────────────────────────────────────
 
     public function ketuaHome()
@@ -17,7 +30,7 @@ class DashboardController extends Controller
         $uangMakan = $this->api->get('/uang-makan');
 
         return view('panel.ketua-home', [
-            'pengajianList' => array_slice($pengajian, 0, 5),
+            'pengajianList' => $this->agendaSummaries($pengajian),
             'totalPengajian' => count($pengajian),
             'totalTerpal' => count($terpal),
             'totalUangMakan' => array_sum(array_column($uangMakan, 'nominal')),
@@ -63,7 +76,7 @@ class DashboardController extends Controller
                 'terpal' => count($terpal),
                 'foto' => count($dashboard['fotoGaleri'] ?? []) + count($dashboard['fotoAktivitas'] ?? []) + count($dashboard['fotoBanner'] ?? []),
             ],
-            'recentPengajian' => array_slice($pengajian, 0, 5),
+            'recentPengajian' => $this->agendaSummaries($pengajian),
         ]);
     }
 
@@ -129,7 +142,7 @@ class DashboardController extends Controller
                 'siswa' => count($absensi),
                 'masukan' => count($masukan),
             ],
-            'recentPengajian' => array_slice($pengajian, 0, 5),
+            'recentPengajian' => $this->agendaSummaries($pengajian),
             'dashboard' => $dashboard,
         ]);
     }
